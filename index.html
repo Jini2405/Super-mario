@@ -1,0 +1,4073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KINGDOM SURVIVOR — Live Code Playground</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1e1e1e;
+      color: #fff;
+    }
+    #app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+    #editor-panel {
+      width: 42%;
+      min-width: 260px;
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #333;
+      background: #1e1e1e;
+      transition: width 0.2s ease;
+    }
+    #editor-panel.hidden {
+      display: none;
+    }
+    #toolbar {
+      padding: 8px 12px;
+      background: #252526;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+    #code {
+      flex: 1;
+      width: 100%;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border: none;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      resize: none;
+      outline: none;
+      tab-size: 2;
+    }
+    #preview-wrap {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      background: #0b1020;
+    }
+    #preview {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    button {
+      background: #0e639c;
+      color: #fff;
+      border: none;
+      padding: 6px 11px;
+      cursor: pointer;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button:hover { background: #1177bb; }
+    button.secondary { background: #3c3c3c; }
+    button.secondary:hover { background: #4f4f4f; }
+    #floating-toggle {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #fbbf24;
+      color: #fde68a;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      display: none;
+    }
+    #floating-toggle.visible { display: block; }
+    @media (max-width: 768px) {
+      #app { flex-direction: column; }
+      #editor-panel {
+        width: 100%;
+        height: 45%;
+        border-right: none;
+        border-bottom: 2px solid #333;
+      }
+      #preview-wrap { height: 55%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="editor-panel">
+      <div id="toolbar">
+        <span>Live Source Code</span>
+        <div class="btn-group">
+          <button onclick="updateGame()">Run Now</button>
+          <button class="secondary" onclick="toggleEditor()">Hide Code</button>
+        </div>
+      </div>
+      <textarea id="code" spellcheck="false"><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KINGDOM SURVIVOR — 2D Fantasy Platformer</title>
+<style>
+:root {
+--gold: #fbbf24;
+--gold-dark: #b45309;
+--crimson: #ef4444;
+--emerald: #10b981;
+--sky: #38bdf8;
+--panel: rgba(15, 23, 42, 0.88);
+--panel-border: rgba(251, 191, 36, 0.48);
+--text: #f8fafc;
+--muted: #94a3b8;
+}
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+user-select: none;
+-webkit-user-select: none;
+-webkit-touch-callout: none;
+}
+html, body {
+width: 100%;
+height: 100%;
+overflow: hidden;
+background: #0b1020;
+color: var(--text);
+font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+touch-action: none;
+}
+#game-wrap {
+position: relative;
+width: 100vw;
+height: 100vh;
+overflow: hidden;
+background: #0b1020;
+}
+canvas#gameCanvas {
+display: block;
+width: 100%;
+height: 100%;
+}
+/* HUD Overlay */
+#hud {
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+padding: 10px 14px;
+display: none;
+flex-direction: column;
+gap: 8px;
+pointer-events: none;
+z-index: 10;
+}
+#hud.visible { display: flex; }
+.hud-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+flex-wrap: wrap;
+}
+.hud-group {
+display: flex;
+align-items: center;
+gap: 8px;
+flex-wrap: wrap;
+}
+.hud-pill {
+background: rgba(15, 23, 42, 0.78);
+border: 1.5px solid rgba(255, 255, 255, 0.16);
+backdrop-filter: blur(6px);
+border-radius: 12px;
+padding: 5px 11px;
+display: flex;
+align-items: center;
+gap: 6px;
+font-weight: 700;
+font-size: 13px;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+white-space: nowrap;
+}
+.hud-pill.gold { border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+.hud-pill.biome-pill { border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+.hearts-wrap {
+display: flex;
+align-items: center;
+gap: 3px;
+}
+.heart-icon {
+width: 17px;
+height: 17px;
+display: inline-block;
+transition: transform 0.2s;
+}
+.special-bar-wrap {
+width: 72px;
+height: 9px;
+background: rgba(255, 255, 255, 0.14);
+border-radius: 99px;
+overflow: hidden;
+border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.special-bar-fill {
+height: 100%;
+width: 100%;
+background: linear-gradient(90deg, #38bdf8, #a855f7);
+border-radius: 99px;
+transition: width 0.08s linear;
+}
+.special-bar-fill.ready {
+background: linear-gradient(90deg, #fbbf24, #f97316);
+box-shadow: 0 0 8px #fbbf24;
+}
+.hud-btn {
+pointer-events: auto;
+background: rgba(15, 23, 42, 0.82);
+border: 1.5px solid rgba(255, 255, 255, 0.22);
+color: #fff;
+border-radius: 10px;
+width: 36px;
+height: 36px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+font-size: 16px;
+cursor: pointer;
+transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+.hud-btn:hover { background: rgba(30, 41, 59, 0.95); border-color: var(--gold); }
+.hud-btn:active { transform: scale(0.92); }
+#powerup-bar {
+display: flex;
+gap: 6px;
+flex-wrap: wrap;
+min-height: 24px;
+}
+.pu-badge {
+background: rgba(15, 23, 42, 0.82);
+border: 1.5px solid var(--gold);
+border-radius: 99px;
+padding: 3px 10px;
+font-size: 12px;
+font-weight: 700;
+display: flex;
+align-items: center;
+gap: 5px;
+color: #fef08a;
+animation: popIn 0.2s ease-out;
+}
+/* Boss Health Bar */
+#boss-hud {
+position: absolute;
+top: 66px;
+left: 50%;
+transform: translateX(-50%);
+width: min(440px, 84vw);
+background: rgba(15, 23, 42, 0.88);
+border: 2px solid #ef4444;
+border-radius: 14px;
+padding: 8px 14px;
+display: none;
+flex-direction: column;
+gap: 5px;
+z-index: 11;
+pointer-events: none;
+box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
+}
+#boss-hud.visible { display: flex; }
+.boss-title-row {
+display: flex;
+justify-content: space-between;
+font-size: 12px;
+font-weight: 800;
+letter-spacing: 0.06em;
+text-transform: uppercase;
+color: #fca5a5;
+}
+.boss-bar-bg {
+width: 100%;
+height: 12px;
+background: rgba(255, 255, 255, 0.12);
+border-radius: 99px;
+overflow: hidden;
+}
+.boss-bar-fill {
+height: 100%;
+width: 100%;
+background: linear-gradient(90deg, #dc2626, #f97316, #fbbf24);
+border-radius: 99px;
+transition: width 0.15s ease-out;
+}
+/* Center Banner / Wave Announcement */
+#banner-msg {
+position: absolute;
+top: 24%;
+left: 50%;
+transform: translate(-50%, -50%) scale(0.9);
+background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.92));
+border: 2px solid var(--gold);
+border-radius: 16px;
+padding: 12px 28px;
+text-align: center;
+z-index: 15;
+pointer-events: none;
+opacity: 0;
+transition: opacity 0.28s, transform 0.28s;
+box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+#banner-msg.show {
+opacity: 1;
+transform: translate(-50%, -50%) scale(1);
+}
+#banner-msg h3 {
+font-size: clamp(18px, 3vw, 26px);
+color: var(--gold);
+letter-spacing: 0.05em;
+text-transform: uppercase;
+}
+#banner-msg p {
+font-size: 13px;
+color: #cbd5e1;
+margin-top: 2px;
+}
+/* Achievement Toast */
+#toast-container {
+position: absolute;
+bottom: 20px;
+right: 20px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+z-index: 40;
+pointer-events: none;
+}
+.toast {
+background: linear-gradient(135deg, #1e293b, #0f172a);
+border: 2px solid var(--gold);
+border-radius: 14px;
+padding: 10px 16px;
+display: flex;
+align-items: center;
+gap: 10px;
+box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+animation: slideInRight 0.3s ease-out;
+max-width: 300px;
+}
+.toast-icon { font-size: 24px; }
+.toast-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); font-weight: 800; }
+.toast-desc { font-size: 13px; font-weight: 600; color: #fff; }
+/* Fullscreen Modal Overlays */
+.overlay {
+position: absolute;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+padding: 14px;
+z-index: 25;
+background: rgba(7, 11, 24, 0.48);
+backdrop-filter: blur(4px);
+overflow-y: auto;
+}
+.overlay.active { display: flex; }
+.menu-card {
+width: min(580px, 95vw);
+max-height: 94vh;
+overflow-y: auto;
+background: var(--panel);
+border: 2px solid var(--panel-border);
+border-radius: 22px;
+padding: 20px 22px 18px;
+box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+text-align: center;
+animation: popIn 0.25s ease-out;
+}
+.menu-card.wide { width: min(760px, 96vw); }
+.game-logo {
+font-size: clamp(26px, 5vw, 44px);
+font-weight: 900;
+letter-spacing: 0.04em;
+background: linear-gradient(180deg, #fef08a 0%, #fbbf24 50%, #ea580c 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+filter: drop-shadow(0 4px 10px rgba(234, 88, 12, 0.45));
+line-height: 1.1;
+}
+.subtitle {
+color: #cbd5e1;
+font-size: 12px;
+margin-top: 4px;
+margin-bottom: 12px;
+letter-spacing: 0.05em;
+}
+.meta-strip {
+display: flex;
+justify-content: center;
+gap: 8px;
+flex-wrap: wrap;
+margin-bottom: 12px;
+}
+.meta-chip {
+background: rgba(255, 255, 255, 0.08);
+border: 1px solid rgba(255, 255, 255, 0.14);
+border-radius: 99px;
+padding: 4px 12px;
+font-size: 12px;
+font-weight: 700;
+color: #f8fafc;
+}
+.meta-chip span { color: var(--gold); }
+/* Quick Avatar Picker Strip on Main Menu */
+.avatar-picker-wrap {
+margin: 6px 0 14px;
+background: rgba(30, 41, 59, 0.58);
+border: 1px solid rgba(255, 255, 255, 0.12);
+border-radius: 14px;
+padding: 9px 10px 10px;
+}
+.avatar-picker-label {
+font-size: 11px;
+font-weight: 800;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+color: #cbd5e1;
+margin-bottom: 8px;
+}
+.avatar-strip {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 8px;
+}
+.avatar-pill {
+background: rgba(15, 23, 42, 0.72);
+border: 2px solid rgba(255, 255, 255, 0.14);
+border-radius: 12px;
+padding: 6px 4px;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 3px;
+cursor: pointer;
+transition: transform 0.12s, border-color 0.15s, background 0.15s;
+color: #f8fafc;
+}
+.avatar-pill:hover { transform: translateY(-2px); border-color: rgba(251, 191, 36, 0.65); }
+.avatar-pill.selected {
+border-color: var(--gold);
+background: rgba(251, 191, 36, 0.16);
+box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
+}
+.avatar-pill.locked { opacity: 0.68; }
+.avatar-pill canvas {
+width: 44px;
+height: 44px;
+display: block;
+}
+.avatar-pill .av-name {
+font-size: 11px;
+font-weight: 800;
+line-height: 1.1;
+}
+.avatar-pill .av-sub {
+font-size: 10px;
+color: var(--gold);
+font-weight: 700;
+}
+.btn-stack {
+display: flex;
+flex-direction: column;
+gap: 9px;
+margin-top: 6px;
+}
+.btn-grid-2 {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 9px;
+}
+.btn {
+border: none;
+border-radius: 14px;
+padding: 12px 16px;
+font-size: 14px;
+font-weight: 800;
+letter-spacing: 0.03em;
+cursor: pointer;
+color: #fff;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+}
+.btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn-primary {
+background: linear-gradient(135deg, #f59e0b, #ea580c);
+box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+font-size: 16px;
+padding: 13px 20px;
+}
+.btn-survival {
+background: linear-gradient(135deg, #dc2626, #9333ea);
+box-shadow: 0 6px 18px rgba(147, 51, 234, 0.35);
+}
+.btn-secondary {
+background: rgba(30, 41, 59, 0.9);
+border: 1.5px solid rgba(255, 255, 255, 0.18);
+}
+.btn-secondary:hover { border-color: var(--gold); }
+.btn-emerald {
+background: linear-gradient(135deg, #10b981, #059669);
+}
+.btn-danger {
+background: linear-gradient(135deg, #ef4444, #b91c1c);
+}
+.btn-sm {
+padding: 8px 13px;
+font-size: 13px;
+border-radius: 10px;
+}
+.controls-hint {
+margin-top: 12px;
+padding-top: 10px;
+border-top: 1px solid rgba(255, 255, 255, 0.12);
+font-size: 11.5px;
+color: var(--muted);
+line-height: 1.55;
+}
+.kbd {
+display: inline-block;
+background: rgba(255, 255, 255, 0.12);
+border: 1px solid rgba(255, 255, 255, 0.22);
+border-radius: 5px;
+padding: 1px 5px;
+font-family: monospace;
+font-size: 11px;
+color: #f8fafc;
+font-weight: 700;
+}
+.kingdom-tabs {
+display: flex;
+justify-content: center;
+gap: 6px;
+flex-wrap: wrap;
+margin: 10px 0 6px;
+}
+.k-tab {
+background: rgba(30, 41, 59, 0.85);
+border: 1.5px solid rgba(255, 255, 255, 0.16);
+color: #cbd5e1;
+border-radius: 99px;
+padding: 6px 12px;
+font-size: 12px;
+font-weight: 800;
+cursor: pointer;
+transition: all 0.15s;
+}
+.k-tab.active {
+background: linear-gradient(135deg, #f59e0b, #ea580c);
+border-color: #fde68a;
+color: #fff;
+}
+/* Biome & Hero Cards */
+.card-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+gap: 12px;
+margin: 14px 0 18px;
+text-align: left;
+}
+.select-card {
+background: rgba(30, 41, 59, 0.78);
+border: 2px solid rgba(255, 255, 255, 0.14);
+border-radius: 16px;
+padding: 14px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+transition: transform 0.15s, border-color 0.15s;
+}
+.select-card:hover { transform: translateY(-2px); border-color: rgba(251, 191, 36, 0.7); }
+.select-card.selected { border-color: var(--gold); box-shadow: 0 0 18px rgba(251, 191, 36, 0.28); }
+.biome-swatch {
+height: 44px;
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 12px;
+font-size: 18px;
+font-weight: 800;
+}
+.hero-portrait-box {
+display: flex;
+align-items: center;
+gap: 10px;
+background: rgba(15, 23, 42, 0.55);
+border-radius: 12px;
+padding: 8px 10px;
+}
+.hero-portrait-box canvas {
+width: 56px;
+height: 56px;
+flex-shrink: 0;
+}
+.select-card h4 { font-size: 15px; color: #fff; }
+.select-card p { font-size: 12px; color: #cbd5e1; line-height: 1.4; flex: 1; }
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini-tag {
+font-size: 10px;
+font-weight: 700;
+text-transform: uppercase;
+padding: 2px 7px;
+border-radius: 6px;
+background: rgba(255, 255, 255, 0.1);
+color: #e2e8f0;
+}
+.mini-tag.cleared { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+/* Settings */
+.setting-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+padding: 11px 14px;
+background: rgba(30, 41, 59, 0.65);
+border-radius: 12px;
+margin-bottom: 9px;
+text-align: left;
+}
+.setting-row label { font-weight: 700; font-size: 14px; }
+.setting-row small { display: block; font-size: 11px; color: var(--muted); }
+.setting-controls { display: flex; align-items: center; gap: 10px; }
+input[type="range"] { accent-color: var(--gold); width: 100px; cursor: pointer; }
+select.styled-select {
+background: #0f172a;
+color: #fff;
+border: 1.5px solid rgba(255, 255, 255, 0.2);
+border-radius: 8px;
+padding: 6px 10px;
+font-weight: 700;
+cursor: pointer;
+}
+/* Achievements List */
+.ach-list {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+gap: 10px;
+margin: 14px 0 18px;
+text-align: left;
+}
+.ach-item {
+background: rgba(30, 41, 59, 0.65);
+border: 1.5px solid rgba(255, 255, 255, 0.12);
+border-radius: 14px;
+padding: 12px;
+display: flex;
+align-items: center;
+gap: 12px;
+opacity: 0.62;
+}
+.ach-item.unlocked {
+opacity: 1;
+border-color: rgba(251, 191, 36, 0.6);
+background: rgba(251, 191, 36, 0.1);
+}
+.ach-icon { font-size: 26px; }
+.ach-name { font-size: 14px; font-weight: 800; color: #fff; }
+.ach-desc { font-size: 12px; color: #cbd5e1; }
+/* Stats Grid on Game Over */
+.stats-grid {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 10px;
+margin: 16px 0 20px;
+}
+.stat-box {
+background: rgba(30, 41, 59, 0.78);
+border: 1px solid rgba(255, 255, 255, 0.12);
+border-radius: 12px;
+padding: 10px;
+}
+.stat-label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.stat-val { font-size: 22px; font-weight: 900; color: var(--gold); margin-top: 2px; }
+/* On-Screen Controls: UP & DOWN stacked at the SAME PLACE (bottom-left) */
+#touch-controls {
+position: absolute;
+inset: 0;
+pointer-events: none;
+display: none;
+z-index: 14;
+}
+#touch-controls.visible { display: block; }
+.touch-left {
+position: absolute;
+bottom: 18px;
+left: 18px;
+display: flex;
+align-items: flex-end;
+gap: 12px;
+pointer-events: auto;
+}
+.updown-pod {
+display: flex;
+flex-direction: column;
+gap: 10px;
+background: rgba(15, 23, 42, 0.42);
+border: 1.5px solid rgba(255, 255, 255, 0.18);
+border-radius: 40px;
+padding: 8px;
+backdrop-filter: blur(5px);
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.lr-pod {
+display: none;
+align-items: center;
+gap: 8px;
+}
+.lr-pod.visible { display: flex; }
+.touch-right {
+position: absolute;
+bottom: 18px;
+right: 18px;
+display: flex;
+align-items: flex-end;
+gap: 10px;
+pointer-events: auto;
+}
+.t-btn {
+width: 60px;
+height: 60px;
+border-radius: 50%;
+border: 2px solid rgba(255, 255, 255, 0.38);
+background: rgba(15, 23, 42, 0.62);
+color: #fff;
+font-size: 20px;
+font-weight: 900;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+backdrop-filter: blur(4px);
+box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+touch-action: none;
+cursor: pointer;
+transition: transform 0.08s, background 0.12s;
+}
+.t-btn span { font-size: 9px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.9; margin-top: -2px; }
+.t-btn.pressed {
+transform: scale(0.91);
+background: rgba(251, 191, 36, 0.55);
+border-color: var(--gold);
+}
+.t-btn.jump-btn {
+width: 64px;
+height: 64px;
+background: rgba(16, 185, 129, 0.55);
+border-color: rgba(110, 231, 183, 0.78);
+}
+.t-btn.crouch-btn {
+width: 64px;
+height: 64px;
+background: rgba(56, 189, 248, 0.48);
+border-color: rgba(186, 230, 253, 0.78);
+}
+.t-btn.atk-btn {
+width: 62px;
+height: 62px;
+background: rgba(239, 68, 68, 0.52);
+border-color: rgba(252, 165, 165, 0.72);
+}
+.t-btn.spc-btn {
+width: 56px;
+height: 56px;
+background: rgba(168, 85, 247, 0.52);
+border-color: rgba(216, 180, 254, 0.72);
+}
+.t-btn.lr-btn {
+width: 50px;
+height: 50px;
+font-size: 17px;
+}
+@keyframes popIn {
+from { opacity: 0; transform: scale(0.92); }
+to { opacity: 1; transform: scale(1); }
+}
+@keyframes slideInRight {
+from { opacity: 0; transform: translateX(40px); }
+to { opacity: 1; transform: translateX(0); }
+}
+@media (max-width: 600px) {
+.hud-pill { font-size: 11px; padding: 4px 8px; }
+.heart-icon { width: 14px; height: 14px; }
+.t-btn.jump-btn, .t-btn.crouch-btn { width: 58px; height: 58px; }
+.t-btn.atk-btn { width: 56px; height: 56px; }
+.avatar-strip { grid-template-columns: repeat(2, 1fr); }
+.btn-grid-2 { grid-template-columns: 1fr; }
+.menu-card { padding: 16px 14px; }
+}
+</style>
+</head>
+<body>
+<div id="game-wrap">
+<canvas id="gameCanvas"></canvas>
+<!-- In-Game HUD -->
+<div id="hud">
+<div class="hud-row">
+<div class="hud-group">
+<div class="hud-pill" title="Lives">
+<span style="color:#fb7185">🛡️</span>
+<span id="hud-lives">×3</span>
+</div>
+<div class="hud-pill" title="Health">
+<div class="hearts-wrap" id="hud-hearts"></div>
+</div>
+<div class="hud-pill" title="Special Ability (C)">
+<span>⚡</span>
+<div class="special-bar-wrap"><div class="special-bar-fill ready" id="hud-special-fill"></div></div>
+</div>
+</div>
+<div class="hud-group">
+<div class="hud-pill biome-pill" id="hud-stage-pill">Green Kingdom</div>
+<div class="hud-pill gold">🪙 <span id="hud-coins">0</span></div>
+<div class="hud-pill">⭐ <span id="hud-score">0</span></div>
+<div class="hud-pill" title="Stage Progress">🏰 <span id="hud-dist">0%</span></div>
+<button class="hud-btn" id="btn-hud-mute" title="Toggle Sound">🔊</button>
+<button class="hud-btn" id="btn-hud-pause" title="Pause (P)">⏸</button>
+</div>
+</div>
+<div id="powerup-bar"></div>
+</div>
+<!-- Boss Health Bar -->
+<div id="boss-hud">
+<div class="boss-title-row">
+<span id="boss-name">KING SHROOM</span>
+<span id="boss-hp-text">100%</span>
+</div>
+<div class="boss-bar-bg">
+<div class="boss-bar-fill" id="boss-bar-fill"></div>
+</div>
+</div>
+<!-- Wave / Biome / Checkpoint Banner -->
+<div id="banner-msg">
+<h3 id="banner-title">GREEN KINGDOM</h3>
+<p id="banner-sub">Stage 1 — Survive the Grasslands</p>
+</div>
+<!-- Achievement Toasts -->
+<div id="toast-container"></div>
+<!-- On-Screen Controls: UP & DOWN stacked at the same place (bottom-left) -->
+<div id="touch-controls">
+<div class="touch-left">
+<div class="updown-pod">
+<button class="t-btn jump-btn" id="t-jump" aria-label="Up / Jump">▲<span>UP</span></button>
+<button class="t-btn crouch-btn" id="t-crouch" aria-label="Down / Slide">▼<span>DOWN</span></button>
+</div>
+<div class="lr-pod" id="lr-pod">
+<button class="t-btn lr-btn" id="t-left" aria-label="Move Left">◀</button>
+<button class="t-btn lr-btn" id="t-right" aria-label="Move Right">▶</button>
+</div>
+</div>
+<div class="touch-right">
+<button class="t-btn spc-btn" id="t-special" aria-label="Special">★<span>SPEC</span></button>
+<button class="t-btn atk-btn" id="t-attack" aria-label="Attack">⚔<span>ATK</span></button>
+</div>
+</div>
+<!-- MAIN MENU -->
+<div class="overlay active" id="modal-menu">
+<div class="menu-card">
+<div class="game-logo">KINGDOM SURVIVOR</div>
+<div class="subtitle">30 PROGRESSIVE STAGES • 5 FANTASY KINGDOMS • BOSS BATTLES</div>
+<div class="meta-strip">
+<div class="meta-chip">🏆 Best Score: <span id="menu-highscore">0</span></div>
+<div class="meta-chip">🪙 Royal Coins: <span id="menu-coins">0</span></div>
+<div class="meta-chip">🦸 Hero: <span id="menu-hero">Leo</span></div>
+</div>
+<!-- Choose Character Avatar Right on Main Menu -->
+<div class="avatar-picker-wrap">
+<div class="avatar-picker-label">Choose Your Character Avatar</div>
+<div class="avatar-strip" id="menu-avatar-strip"></div>
+</div>
+<div class="btn-stack">
+<button class="btn btn-primary" id="btn-play">▶ PLAY ADVENTURE</button>
+<button class="btn btn-survival" id="btn-survival">🔥 SURVIVAL MODE (WAVES)</button>
+<div class="btn-grid-2">
+<button class="btn btn-secondary" id="btn-levels">🗺️ LEVEL SELECT</button>
+<button class="btn btn-secondary" id="btn-heroes">🦸 HEROES & SHOP</button>
+<button class="btn btn-secondary" id="btn-achievements">🏅 ACHIEVEMENTS</button>
+<button class="btn btn-secondary" id="btn-settings">⚙️ SETTINGS</button>
+</div>
+</div>
+<div class="controls-hint">
+Auto-runs forward!  • 
+<span class="kbd">▲</span> / <span class="kbd">Space</span> Jump / Double Jump  • 
+<span class="kbd">▼</span> / <span class="kbd">S</span> Duck / Slide  • 
+<span class="kbd">Shift</span> Boost  • 
+<span class="kbd">X</span> Attack  • 
+<span class="kbd">C</span> Special
+</div>
+</div>
+</div>
+<!-- LEVEL SELECTION (30 STAGES ACROSS 5 KINGDOMS) -->
+<div class="overlay" id="modal-levels">
+<div class="menu-card wide">
+<h2 style="font-size:24px;color:var(--gold);margin-bottom:4px;">🗺️ SELECT STAGE (30 STAGES)</h2>
+<p style="font-size:13px;color:var(--muted);">30 progressive stages across 5 Kingdoms — difficulty increases with every stage!</p>
+<div class="kingdom-tabs" id="kingdom-tabs"></div>
+<div class="card-grid" id="level-grid"></div>
+<button class="btn btn-secondary" id="btn-levels-back">← BACK TO MENU</button>
+</div>
+</div>
+<!-- HEROES / CHARACTER SHOP -->
+<div class="overlay" id="modal-heroes">
+<div class="menu-card wide">
+<h2 style="font-size:24px;color:var(--gold);margin-bottom:4px;">🦸 ROYAL HEROES &amp; AVATARS</h2>
+<p style="font-size:13px;color:var(--muted);">Choose your character avatar or unlock new heroes with coins. Balance: <strong style="color:var(--gold);" id="shop-coins">0</strong> 🪙</p>
+<div class="card-grid" id="hero-grid"></div>
+<button class="btn btn-secondary" id="btn-heroes-back">← BACK TO MENU</button>
+</div>
+</div>
+<!-- ACHIEVEMENTS -->
+<div class="overlay" id="modal-achievements">
+<div class="menu-card wide">
+<h2 style="font-size:24px;color:var(--gold);margin-bottom:4px;">🏅 ACHIEVEMENTS</h2>
+<p style="font-size:13px;color:var(--muted);" id="ach-summary">0 / 8 Unlocked</p>
+<div class="ach-list" id="ach-list"></div>
+<button class="btn btn-secondary" id="btn-ach-back">← BACK TO MENU</button>
+</div>
+</div>
+<!-- SETTINGS -->
+<div class="overlay" id="modal-settings">
+<div class="menu-card">
+<h2 style="font-size:24px;color:var(--gold);margin-bottom:14px;">⚙️ SETTINGS</h2>
+<div class="setting-row">
+<div>
+<label>Continuous Forward Run</label>
+<small>Hero runs forward automatically in Adventure</small>
+</div>
+<div class="setting-controls">
+<button class="btn btn-sm btn-secondary" id="set-autorun-toggle">ON</button>
+</div>
+</div>
+<div class="setting-row">
+<div>
+<label>Sound Effects</label>
+<small>Jumps, coins, attacks & power-ups</small>
+</div>
+<div class="setting-controls">
+<input type="range" id="set-sfx-vol" min="0" max="100" value="75">
+<button class="btn btn-sm btn-secondary" id="set-sfx-toggle">ON</button>
+</div>
+</div>
+<div class="setting-row">
+<div>
+<label>Pleasant Kingdom Music</label>
+<small>Melodic harp & flute-style biome soundtrack</small>
+</div>
+<div class="setting-controls">
+<input type="range" id="set-bgm-vol" min="0" max="100" value="65">
+<button class="btn btn-sm btn-secondary" id="set-bgm-toggle">ON</button>
+</div>
+</div>
+<div class="setting-row">
+<div>
+<label>On-Screen Buttons</label>
+<small>Stacked Up/Down & Attack controls</small>
+</div>
+<div class="setting-controls">
+<select class="styled-select" id="set-touch">
+<option value="on">Always On</option>
+<option value="auto">Touch Only</option>
+<option value="off">Off</option>
+</select>
+</div>
+</div>
+<div class="setting-row">
+<div>
+<label>Screen Shake</label>
+<small>Impact feedback on heavy hits</small>
+</div>
+<div class="setting-controls">
+<button class="btn btn-sm btn-secondary" id="set-shake-toggle">ON</button>
+</div>
+</div>
+<div class="setting-row" style="border:1px solid rgba(239,68,68,0.35);">
+<div>
+<label style="color:#fca5a5;">Reset Progress</label>
+<small>Clears high score, coins & unlocks</small>
+</div>
+<div class="setting-controls">
+<button class="btn btn-sm btn-danger" id="btn-reset-save">Reset</button>
+</div>
+</div>
+<div style="margin-top:14px;">
+<button class="btn btn-secondary" id="btn-settings-back">← CLOSE</button>
+</div>
+</div>
+</div>
+<!-- PAUSE MENU -->
+<div class="overlay" id="modal-pause">
+<div class="menu-card" style="width:min(380px, 92vw);">
+<h2 style="font-size:28px;color:var(--gold);margin-bottom:6px;">⏸ PAUSED</h2>
+<p style="font-size:13px;color:var(--muted);margin-bottom:16px;" id="pause-biome-label">Green Kingdom</p>
+<div class="btn-stack">
+<button class="btn btn-primary" id="btn-resume">▶ RESUME</button>
+<button class="btn btn-secondary" id="btn-pause-restart">🔄 RESTART RUN</button>
+<button class="btn btn-secondary" id="btn-pause-settings">⚙️ SETTINGS</button>
+<button class="btn btn-danger" id="btn-pause-menu">🏠 MAIN MENU</button>
+</div>
+</div>
+</div>
+<!-- GAME OVER / STAGE CLEAR -->
+<div class="overlay" id="modal-end">
+<div class="menu-card">
+<h2 id="end-title" style="font-size:32px;color:#ef4444;margin-bottom:4px;">GAME OVER</h2>
+<p id="end-sub" style="font-size:14px;color:#cbd5e1;">The kingdom awaits your return!</p>
+<div id="end-new-record" style="display:none;margin-top:8px;color:#fde047;font-weight:800;font-size:14px;">🎉 NEW HIGH SCORE! 🎉</div>
+<div class="stats-grid">
+<div class="stat-box">
+<div class="stat-label">Final Score</div>
+<div class="stat-val" id="end-score">0</div>
+</div>
+<div class="stat-box">
+<div class="stat-label">Distance / Wave</div>
+<div class="stat-val" id="end-dist">0m</div>
+</div>
+<div class="stat-box">
+<div class="stat-label">Coins Earned</div>
+<div class="stat-val" id="end-coins">0</div>
+</div>
+<div class="stat-box">
+<div class="stat-label">Enemies Defeated</div>
+<div class="stat-val" id="end-kills">0</div>
+</div>
+</div>
+<div class="btn-stack">
+<button class="btn btn-emerald" id="btn-next-stage" style="display:none;">➡ NEXT KINGDOM</button>
+<button class="btn btn-primary" id="btn-restart">🔄 PLAY AGAIN</button>
+<button class="btn btn-secondary" id="btn-end-menu">🏠 MAIN MENU</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+(() => {
+'use strict';
+// =========================================================
+// 1. PERSISTENT SAVE DATA (localStorage with try/catch)
+// =========================================================
+const SAVE_KEY = 'kingdom_survivor_save_v2';
+const DEFAULT_SAVE = {
+highScore: 0,
+survivalBestWave: 0,
+coins: 0,
+totalCoinsCollected: 0,
+totalEnemiesDefeated: 0,
+bestSurvivalSeconds: 0,
+unlockedHeroes: ['pip', 'lyra'],
+selectedHero: 'pip',
+completedBiomes: [],
+completedStages: [],
+achievements: [],
+settings: {
+autoRun: true,
+sfxOn: true,
+sfxVol: 0.75,
+bgmOn: true,
+bgmVol: 0.65,
+touchMode: 'on',
+screenShake: true
+}
+};
+function loadSave() {
+try {
+const raw = localStorage.getItem(SAVE_KEY);
+if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+const parsed = JSON.parse(raw);
+return {
+...JSON.parse(JSON.stringify(DEFAULT_SAVE)),
+...parsed,
+settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) }
+};
+} catch (e) {
+return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+}
+}
+function persistSave() {
+try {
+localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+} catch (e) {}
+}
+let saveData = loadSave();
+// =========================================================
+// 2. GAME DEFINITIONS: BIOMES, HEROES, ACHIEVEMENTS
+// =========================================================
+const BIOMES = [
+{
+id: 'green',
+name: 'Green Kingdom',
+subtitle: 'Grasslands, emerald pipes, boulders & thorn arches',
+icon: '🌿',
+bossName: 'KING SHROOM',
+bossColor: '#e11d48',
+skyTop: '#38bdf8',
+skyBot: '#bae6fd',
+hillFar: '#4ade80',
+hillNear: '#22c55e',
+groundTop: '#16a34a',
+groundBody: '#854d0e',
+groundAccent: '#a16207',
+platColor: '#b45309',
+platTop: '#22c55e',
+friction: 0.82,
+accel: 1.0,
+hazard: 'pipe',
+weather: 'leaves',
+stageLength: 46000,
+difficulty: 1,
+swatch: 'linear-gradient(135deg,#22c55e,#0284c7)',
+music: {
+tempo: 112,
+melody: [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 0],
+chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]]
+}
+},
+{
+id: 'desert',
+name: 'Desert Kingdom',
+subtitle: 'Sunlit dunes, cacti, sawblades & moving platforms',
+icon: '🏜️',
+bossName: 'PHARAOH BEETLE',
+bossColor: '#d97706',
+skyTop: '#f97316',
+skyBot: '#fde68a',
+hillFar: '#f59e0b',
+hillNear: '#d97706',
+groundTop: '#fbbf24',
+groundBody: '#b45309',
+groundAccent: '#92400e',
+platColor: '#a16207',
+platTop: '#fcd34d',
+friction: 0.84,
+accel: 1.0,
+hazard: 'cactus',
+weather: 'sand',
+stageLength: 49000,
+difficulty: 1.25,
+swatch: 'linear-gradient(135deg,#f59e0b,#ea580c)',
+music: {
+tempo: 108,
+melody: [440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 440.00, 392.00, 440.00, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 0],
+chords: [[220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66], [220.00, 261.63, 329.63]]
+}
+},
+{
+id: 'frozen',
+name: 'Frozen Kingdom',
+subtitle: 'Slippery ice paths, icicles, snowfalls & spring pads',
+icon: '❄️',
+bossName: 'FROST YETI',
+bossColor: '#0284c7',
+skyTop: '#0f172a',
+skyBot: '#38bdf8',
+hillFar: '#7dd3fc',
+hillNear: '#bae6fd',
+groundTop: '#e0f2fe',
+groundBody: '#0369a1',
+groundAccent: '#0284c7',
+platColor: '#0284c7',
+platTop: '#f0f9ff',
+friction: 0.945,
+accel: 0.65,
+hazard: 'icicle',
+weather: 'snow',
+stageLength: 52000,
+difficulty: 1.5,
+swatch: 'linear-gradient(135deg,#38bdf8,#1e3a8a)',
+music: {
+tempo: 102,
+melody: [659.25, 783.99, 987.77, 783.99, 880.00, 783.99, 659.25, 523.25, 587.33, 739.99, 880.00, 739.99, 659.25, 587.33, 523.25, 0],
+chords: [[261.63, 329.63, 392.00], [196.00, 246.94, 293.66], [220.00, 261.63, 329.63], [196.00, 246.94, 293.66]]
+}
+},
+{
+id: 'lava',
+name: 'Lava Kingdom',
+subtitle: 'Volcanic caverns, fire traps, boulders & molten pits',
+icon: '🌋',
+bossName: 'MAGMA WYRM',
+bossColor: '#ea580c',
+skyTop: '#1c0a0a',
+skyBot: '#9a3412',
+hillFar: '#7c2d12',
+hillNear: '#451a03',
+groundTop: '#f97316',
+groundBody: '#292524',
+groundAccent: '#44403c',
+platColor: '#44403c',
+platTop: '#fb923c',
+friction: 0.82,
+accel: 1.0,
+hazard: 'fire',
+weather: 'embers',
+stageLength: 55000,
+difficulty: 1.8,
+swatch: 'linear-gradient(135deg,#dc2626,#7c2d12)',
+music: {
+tempo: 120,
+melody: [329.63, 392.00, 440.00, 493.88, 440.00, 392.00, 329.63, 293.66, 329.63, 440.00, 493.88, 523.25, 493.88, 440.00, 392.00, 0],
+chords: [[164.81, 196.00, 246.94], [146.83, 174.61, 220.00], [130.81, 164.81, 196.00], [146.83, 174.61, 220.00]]
+}
+},
+{
+id: 'dark',
+name: 'Dark Kingdom',
+subtitle: 'Moonlit fortress, elite foes & shadow showdown',
+icon: '🌑',
+bossName: 'SHADOW OVERLORD',
+bossColor: '#7e22ce',
+skyTop: '#09071a',
+skyBot: '#312e81',
+hillFar: '#1e1b4b',
+hillNear: '#312e81',
+groundTop: '#a855f7',
+groundBody: '#1e1b4b',
+groundAccent: '#3730a3',
+platColor: '#312e81',
+platTop: '#c084fc',
+friction: 0.82,
+accel: 1.02,
+hazard: 'darkspike',
+weather: 'fireflies',
+stageLength: 58000,
+difficulty: 2.15,
+swatch: 'linear-gradient(135deg,#6d28d9,#0f172a)',
+music: {
+tempo: 114,
+melody: [440.00, 523.25, 659.25, 587.33, 523.25, 493.88, 440.00, 392.00, 440.00, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 0],
+chords: [[220.00, 261.63, 329.63], [196.00, 246.94, 293.66], [174.61, 220.00, 261.63], [164.81, 196.00, 246.94]]
+}
+}
+];
+const STAGE_NAMES = [
+'Meadow Trail', 'Timber Hills', 'Pipe Valley', 'Breezy Bridges', 'Emerald Canyon', 'Shroom Fortress',
+'Sunlit Dunes', 'Cactus Ridge', 'Sandstone Steps', 'Mirage Bridges', 'Oasis Ruins', 'Pharaoh Tomb',
+'Frost Path', 'Glacier Steps', 'Icicle Pass', 'Aurora Skyway', 'Blizzard Valley', 'Yeti Peak',
+'Ember Trail', 'Volcano Steps', 'Magma Canyon', 'Obsidian Bridge', 'Inferno Gauntlet', 'Wyrm Caldera',
+'Moonlit Road', 'Shadow Towers', 'Phantom Canyon', 'Eclipse Bridge', 'Obsidian Keep', 'Overlord Throne'
+];
+const STAGES = STAGE_NAMES.map((title, idx) => {
+const biomeIdx = Math.floor(idx / 6);
+const subStage = (idx % 6) + 1;
+const diff = +(1.0 + idx * 0.09).toFixed(2);
+return {
+index: idx,
+number: idx + 1,
+worldLabel: `${biomeIdx + 1}-${subStage}`,
+title,
+biomeIdx,
+difficulty: diff,
+speedScale: +(0.96 + idx * 0.012).toFixed(3),
+length: Math.round(44000 + idx * 520),
+stars: Math.min(5, Math.ceil((idx + 1) / 6))
+};
+});
+const HEROES = [
+{
+id: 'pip',
+name: 'Leo',
+role: 'Red-Cap Hero',
+cost: 0,
+shirt: '#ef4444',
+overalls: '#2563eb',
+cap: '#dc2626',
+hair: '#5c2d0c',
+color: '#ef4444',
+colorLight: '#f87171',
+cape: '#dc2626',
+accent: '#fbbf24',
+skin: '#ffdbb4',
+style: 'cap_mustache',
+speedMul: 1.0,
+jumpMul: 1.0,
+maxHp: 5,
+specialName: 'Hero Dash',
+specialDesc: 'Invincible super dash that blasts through enemies.',
+specialCd: 4.5
+},
+{
+id: 'lyra',
+name: 'Maya',
+role: 'Emerald Runner',
+cost: 0,
+shirt: '#10b981',
+overalls: '#0f766e',
+cap: '#059669',
+hair: '#92400e',
+color: '#10b981',
+colorLight: '#6ee7b7',
+cape: '#047857',
+accent: '#fde047',
+skin: '#ffdbb4',
+style: 'ponytail_cap',
+speedMul: 1.08,
+jumpMul: 1.07,
+maxHp: 5,
+specialName: 'Star Volley',
+specialDesc: 'Fires 3 piercing emerald energy bolts forward.',
+specialCd: 4.0
+},
+{
+id: 'pyro',
+name: 'Blaze',
+role: 'Fire Champion',
+cost: 60,
+shirt: '#f97316',
+overalls: '#7c2d12',
+cap: '#ea580c',
+hair: '#b91c1c',
+color: '#ea580c',
+colorLight: '#fdba74',
+cape: '#c2410c',
+accent: '#fef08a',
+skin: '#ffe4c4',
+style: 'spiky_bandana',
+speedMul: 1.04,
+jumpMul: 1.03,
+maxHp: 6,
+specialName: 'Flame Nova',
+specialDesc: 'Unleashes a ring of blazing fireballs in all directions.',
+specialCd: 4.8
+},
+{
+id: 'vex',
+name: 'Nova',
+role: 'Sky Sprinter',
+cost: 120,
+shirt: '#7c3aed',
+overalls: '#1e1b4b',
+cap: '#6d28d9',
+hair: '#1e293b',
+color: '#7c3aed',
+colorLight: '#c4b5fd',
+cape: '#312e81',
+accent: '#38bdf8',
+skin: '#fde6cc',
+style: 'visor_hood',
+speedMul: 1.16,
+jumpMul: 1.1,
+maxHp: 5,
+specialName: 'Sonic Whirl',
+specialDesc: 'Whirlwind star aura with invincibility & coin magnet.',
+specialCd: 4.2
+}
+];
+const ACHIEVEMENTS = [
+{ id: 'coins100', icon: '🪙', name: 'Coin Hoarder', desc: 'Collect 100 coins across your runs' },
+{ id: 'kills10', icon: '⚔️', name: 'Monster Slayer', desc: 'Defeat 10 enemies' },
+{ id: 'survive5m', icon: '⏱️', name: 'Endurance Legend', desc: 'Survive for 5 minutes in a single run' },
+{ id: 'boss1', icon: '👑', name: 'Boss Vanquisher', desc: 'Defeat a Kingdom Boss' },
+{ id: 'wave5', icon: '🔥', name: 'Wave Master', desc: 'Reach Wave 5 in Survival Mode' },
+{ id: 'dist500', icon: '🏃', name: 'Kingdom Explorer', desc: 'Travel 500m in a single run' },
+{ id: 'hero1', icon: '🦸', name: 'Hero Collector', desc: 'Unlock a new playable hero' },
+{ id: 'all5', icon: '🏆', name: 'Kingdom Conqueror', desc: 'Clear all 5 Kingdoms in Adventure Mode' }
+];
+// =========================================================
+// 3. WARM PLEASANT WEB AUDIO SYNTHESIZER (SFX + MELODIC BGM)
+// =========================================================
+class SoundEngine {
+constructor() {
+this.ctx = null;
+this.bgmTimer = null;
+this.step = 0;
+this.currentBiomeIdx = 0;
+this.isBossMusic = false;
+}
+init() {
+if (!this.ctx) {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+if (AudioCtx) this.ctx = new AudioCtx();
+}
+if (this.ctx && this.ctx.state === 'suspended') {
+this.ctx.resume().catch(() => {});
+}
+}
+playTone(freq, dur, type = 'triangle', vol = 0.2, slideTo = null, delay = 0) {
+if (!saveData.settings.sfxOn || !this.ctx) return;
+const now = this.ctx.currentTime + delay;
+const osc = this.ctx.createOscillator();
+const gain = this.ctx.createGain();
+osc.type = type;
+osc.frequency.setValueAtTime(freq, now);
+if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+const v = vol * saveData.settings.sfxVol;
+gain.gain.setValueAtTime(0.0001, now);
+gain.gain.linearRampToValueAtTime(Math.max(0.0002, v), now + 0.01);
+gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+osc.connect(gain);
+gain.connect(this.ctx.destination);
+osc.start(now);
+osc.stop(now + dur + 0.03);
+}
+sfxJump(isDouble = false) {
+this.playTone(isDouble ? 420 : 280, 0.14, 'triangle', 0.18, isDouble ? 820 : 580);
+}
+sfxSpring() {
+this.playTone(260, 0.22, 'sine', 0.22, 960);
+}
+sfxSlide() {
+this.playTone(220, 0.1, 'sine', 0.12, 130);
+}
+sfxCoin() {
+this.playTone(988, 0.08, 'sine', 0.15);
+this.playTone(1319, 0.16, 'triangle', 0.15, null, 0.06);
+}
+sfxAttack() {
+this.playTone(340, 0.09, 'triangle', 0.16, 130);
+}
+sfxFireball() {
+this.playTone(540, 0.12, 'triangle', 0.15, 200);
+}
+sfxSpecial() {
+this.playTone(330, 0.14, 'triangle', 0.18, 880);
+this.playTone(523, 0.2, 'sine', 0.16, 1046, 0.07);
+}
+sfxStomp() {
+this.playTone(240, 0.11, 'triangle', 0.22, 520);
+}
+sfxEnemyDie() {
+this.playTone(380, 0.13, 'triangle', 0.17, 110);
+}
+sfxHurt() {
+this.playTone(190, 0.22, 'sawtooth', 0.16, 70);
+}
+sfxPowerup() {
+[523, 659, 784, 1046].forEach((n, i) => this.playTone(n, 0.12, 'triangle', 0.17, null, i * 0.06));
+}
+sfxCheckpoint() {
+[523, 659, 784, 1046, 1319].forEach((n, i) => this.playTone(n, 0.14, 'sine', 0.16, null, i * 0.07));
+}
+sfxBossRoar() {
+this.playTone(150, 0.42, 'sawtooth', 0.18, 60);
+this.playTone(110, 0.42, 'triangle', 0.2, 50, 0.08);
+}
+sfxGameOver() {
+[392, 349, 311, 261].forEach((n, i) => this.playTone(n, 0.24, 'triangle', 0.18, null, i * 0.16));
+}
+sfxVictory() {
+[523, 659, 784, 1046, 784, 1046].forEach((n, i) => this.playTone(n, 0.16, 'triangle', 0.17, null, i * 0.1));
+}
+sfxAchievement() {
+[784, 988, 1175, 1568].forEach((n, i) => this.playTone(n, 0.14, 'sine', 0.16, null, i * 0.07));
+}
+playPleasantNote(freq, dur, type, vol, cutoff = 1600, attack = 0.02) {
+if (!this.ctx || !freq || vol <= 0.0005) return;
+const now = this.ctx.currentTime;
+const osc = this.ctx.createOscillator();
+const filter = this.ctx.createBiquadFilter();
+const gain = this.ctx.createGain();
+osc.type = type;
+osc.frequency.setValueAtTime(freq, now);
+filter.type = 'lowpass';
+filter.frequency.setValueAtTime(cutoff, now);
+filter.Q.setValueAtTime(0.8, now);
+gain.gain.setValueAtTime(0.0001, now);
+gain.gain.linearRampToValueAtTime(vol, now + attack);
+gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+osc.connect(filter);
+filter.connect(gain);
+gain.connect(this.ctx.destination);
+osc.start(now);
+osc.stop(now + dur + 0.04);
+}
+startMusic(biomeIdx, boss = false) {
+this.currentBiomeIdx = biomeIdx;
+this.isBossMusic = boss;
+this.stopMusic();
+if (!saveData.settings.bgmOn) return;
+const biome = BIOMES[biomeIdx] || BIOMES[0];
+const tempo = boss ? biome.music.tempo + 24 : biome.music.tempo;
+const intervalMs = Math.round((60 / tempo) * 500);
+this.step = 0;
+this.bgmTimer = setInterval(() => {
+if (!this.ctx || !saveData.settings.bgmOn || gameState === 'PAUSED') return;
+const baseVol = 0.085 * saveData.settings.bgmVol;
+if (baseVol <= 0.001) return;
+const m = biome.music;
+const stepIdx = this.step % m.melody.length;
+const chordIdx = Math.floor(stepIdx / 4) % m.chords.length;
+const chord = m.chords[chordIdx];
+if (stepIdx % 4 === 0) {
+const padDur = (intervalMs / 1000) * 3.8;
+chord.forEach((f, i) => {
+this.playPleasantNote(f, padDur, 'sine', baseVol * (i === 0 ? 0.42 : 0.25), 900, 0.08);
+});
+}
+const arpFreq = chord[this.step % chord.length] * 2;
+this.playPleasantNote(arpFreq, (intervalMs / 1000) * 1.15, 'triangle', baseVol * 0.28, 1400, 0.015);
+const leadFreq = boss
+? [329.63, 392.00, 440.00, 392.00, 493.88, 440.00, 392.00, 349.23][this.step % 8]
+: m.melody[stepIdx];
+if (leadFreq > 0) {
+this.playPleasantNote(leadFreq, (intervalMs / 1000) * 1.4, 'sine', baseVol * 0.65, 2200, 0.025);
+this.playPleasantNote(leadFreq, (intervalMs / 1000) * 0.9, 'triangle', baseVol * 0.22, 1800, 0.015);
+}
+this.step++;
+}, intervalMs);
+}
+stopMusic() {
+if (this.bgmTimer) {
+clearInterval(this.bgmTimer);
+this.bgmTimer = null;
+}
+}
+}
+const sound = new SoundEngine();
+// =========================================================
+// 4. CANVAS & RESPONSIVE SCALING
+// =========================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let viewW = 960;
+let viewH = 540;
+let dpr = 1;
+function resizeCanvas() {
+const rect = document.getElementById('game-wrap').getBoundingClientRect();
+dpr = Math.min(window.devicePixelRatio || 1, 2);
+viewW = Math.max(320, rect.width);
+viewH = Math.max(320, rect.height);
+canvas.width = Math.round(viewW * dpr);
+canvas.height = Math.round(viewH * dpr);
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+const LOGICAL_H = 540;
+let logicalW = 960;
+function getScale() {
+const s = viewH / LOGICAL_H;
+logicalW = viewW / s;
+return s;
+}
+// =========================================================
+// 5. INPUT HANDLING (KEYBOARD + STACKED UP/DOWN TOUCH)
+// =========================================================
+const keys = {
+left: false,
+right: false,
+down: false,
+downPressed: false,
+jump: false,
+jumpPressed: false,
+run: false,
+attack: false,
+attackPressed: false,
+special: false,
+specialPressed: false
+};
+window.addEventListener('keydown', (e) => {
+sound.init();
+if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+e.preventDefault();
+}
+if (e.code === 'KeyP' || e.code === 'Escape') {
+if (gameState === 'PLAYING') togglePause(true);
+else if (gameState === 'PAUSED') togglePause(false);
+return;
+}
+if (gameState !== 'PLAYING') return;
+if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+if (!keys.down) keys.downPressed = true;
+keys.down = true;
+}
+if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.run = true;
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+if (!keys.jump) keys.jumpPressed = true;
+keys.jump = true;
+}
+if (e.code === 'KeyX' || e.code === 'KeyJ') {
+if (!keys.attack) keys.attackPressed = true;
+keys.attack = true;
+}
+if (e.code === 'KeyC' || e.code === 'KeyK') {
+if (!keys.special) keys.specialPressed = true;
+keys.special = true;
+}
+});
+window.addEventListener('keyup', (e) => {
+if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.run = false;
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+if (e.code === 'KeyX' || e.code === 'KeyJ') keys.attack = false;
+if (e.code === 'KeyC' || e.code === 'KeyK') keys.special = false;
+});
+function clearInputs() {
+keys.left = keys.right = keys.down = keys.downPressed = keys.jump = keys.jumpPressed = false;
+keys.run = keys.attack = keys.attackPressed = keys.special = keys.specialPressed = false;
+document.querySelectorAll('.t-btn.pressed').forEach(b => b.classList.remove('pressed'));
+}
+function bindTouchButton(id, keyName, pressFlag = null) {
+const el = document.getElementById(id);
+if (!el) return;
+const onDown = (e) => {
+e.preventDefault();
+sound.init();
+el.classList.add('pressed');
+if (gameState !== 'PLAYING') return;
+if (pressFlag && !keys[keyName]) keys[pressFlag] = true;
+keys[keyName] = true;
+};
+const onUp = (e) => {
+e.preventDefault();
+el.classList.remove('pressed');
+keys[keyName] = false;
+};
+el.addEventListener('pointerdown', onDown);
+el.addEventListener('pointerup', onUp);
+el.addEventListener('pointercancel', onUp);
+el.addEventListener('pointerleave', onUp);
+}
+bindTouchButton('t-left', 'left');
+bindTouchButton('t-right', 'right');
+bindTouchButton('t-crouch', 'down', 'downPressed');
+bindTouchButton('t-jump', 'jump', 'jumpPressed');
+bindTouchButton('t-attack', 'attack', 'attackPressed');
+bindTouchButton('t-special', 'special', 'specialPressed');
+function updateTouchVisibility() {
+const tc = document.getElementById('touch-controls');
+const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const show = gameState === 'PLAYING' && (
+saveData.settings.touchMode === 'on' ||
+(saveData.settings.touchMode === 'auto' && isTouchDevice)
+);
+tc.classList.toggle('visible', show);
+const lrPod = document.getElementById('lr-pod');
+const needLR = !saveData.settings.autoRun || gameMode === 'survival' || (stageBossSpawned && !!boss);
+lrPod.classList.toggle('visible', needLR);
+}
+// =========================================================
+// 6. GAME STATE & ENTITIES
+// =========================================================
+let gameState = 'MENU';
+let gameMode = 'adventure';
+let currentBiomeIdx = 0;
+let currentStageIdx = 0;
+let selectedLevelTab = 0;
+let animFrameId = null;
+let lastTime = 0;
+let worldTime = 0;
+let runTime = 0;
+let cameraX = 0;
+let shakeTime = 0;
+let shakeMag = 0;
+let runScore = 0;
+let runCoins = 0;
+let runKills = 0;
+let runMaxX = 0;
+let comboCount = 0;
+let comboTimer = 0;
+let survivalWave = 1;
+let waveKillsRemaining = 0;
+let waveSpawnTimer = 0;
+let platforms = [];
+let hazards = [];
+let coins = [];
+let powerups = [];
+let checkpoints = [];
+let enemies = [];
+let projectiles = [];
+let particles = [];
+let floatTexts = [];
+let weatherParticles = [];
+let decor = [];
+let boss = null;
+let stageBossSpawned = false;
+let stageBossX = 4800;
+let player = null;
+function getSelectedHero() {
+return HEROES.find(h => h.id === saveData.selectedHero) || HEROES[0];
+}
+function createPlayer(x, y) {
+const hero = getSelectedHero();
+return {
+x, y,
+w: 34, h: 48,
+normalH: 48,
+crouchH: 25,
+vx: 0, vy: 0,
+facing: 1,
+onGround: false,
+crouching: false,
+jumpsUsed: 0,
+maxJumps: 2,
+hp: hero.maxHp,
+maxHp: hero.maxHp,
+lives: 3,
+invuln: 0,
+attackTimer: 0,
+attackCd: 0,
+specialCd: 0,
+dashTimer: 0,
+stormTimer: 0,
+animFrame: 0,
+spawnX: x,
+spawnY: y,
+hero,
+buffs: {
+speed: 0,
+shield: false,
+fire: 0,
+wings: 0,
+magnet: 0
+}
+};
+}
+// =========================================================
+// 7. WORLD & VARIED OBSTACLE GENERATOR
+// =========================================================
+const GROUND_Y = 448;
+function generateAdventureStage(stageIdx) {
+const stage = STAGES[stageIdx] || STAGES[0];
+const biome = BIOMES[stage.biomeIdx];
+const stageDiff = stage.difficulty;
+platforms = [];
+hazards = [];
+coins = [];
+powerups = [];
+checkpoints = [];
+enemies = [];
+projectiles = [];
+particles = [];
+floatTexts = [];
+decor = [];
+boss = null;
+stageBossSpawned = false;
+stageBossX = stage.length - 640;
+platforms.push({ x: -200, y: GROUND_Y, w: 860, h: 120, type: 'ground' });
+decor.push({ x: 90, y: GROUND_Y, kind: 'sign', text: biome.name });
+platforms.push({ x: 260, y: GROUND_Y - 72, w: 120, h: 22, type: 'wood', posts: true });
+platforms.push({ x: 430, y: GROUND_Y - 122, w: 38, h: 38, type: 'brick', bump: 0 });
+platforms.push({ x: 468, y: GROUND_Y - 122, w: 38, h: 38, type: 'qblock', used: false, reward: 'powerup', bump: 0 });
+platforms.push({ x: 506, y: GROUND_Y - 122, w: 38, h: 38, type: 'brick', bump: 0 });
+for (let i = 0; i < 4; i++) {
+coins.push({ x: 278 + i * 28, y: GROUND_Y - 98, r: 10, collected: false, bob: i * 0.5 });
+}
+let cursor = 660;
+let chunkIndex = 0;
+const checkpointSpacing = 8200;
+let nextCheckpointX = checkpointSpacing;
+let lastHazardEndX = 200;
+const safeLandingZones = [];
+function addSafeZone(x1, x2) {
+safeLandingZones.push([x1, x2]);
+}
+function isInsideSafeZone(x, w) {
+for (let i = Math.max(0, safeLandingZones.length - 18); i < safeLandingZones.length; i++) {
+const z = safeLandingZones[i];
+if (x + w > z[0] && x < z[1]) return true;
+}
+return false;
+}
+function addCoinArc(xStart, xEnd, peakY, count = 4) {
+for (let i = 0; i < count; i++) {
+const t = count === 1 ? 0.5 : i / (count - 1);
+coins.push({
+x: xStart + (xEnd - xStart) * t,
+y: peakY - Math.sin(t * Math.PI) * 44,
+r: 10,
+collected: false,
+bob: i * 0.55
+});
+}
+}
+while (cursor < stageBossX - 320) {
+chunkIndex++;
+const progress = cursor / stageBossX;
+const setPiece = chunkIndex % 6;
+if (setPiece === 2 && chunkIndex > 1) {
+const steps = 3 + (progress > 0.55 ? 1 : 0);
+const valleyW = steps * 175 + 80;
+if (biome.id === 'lava') {
+hazards.push({ x: cursor, y: GROUND_Y + 26, w: valleyW, h: 80, type: 'lava_pool' });
+}
+for (let s = 0; s < steps; s++) {
+const sx = cursor + 40 + s * 175;
+const sy = GROUND_Y - 56 - ((s % 2) * 52) - (s === 2 ? 25 : 0);
+const isMov = progress > 0.35 && s === 1;
+platforms.push({
+x: sx, y: sy, w: 118, h: 22,
+type: isMov ? 'moving' : 'wood',
+posts: !isMov,
+moveAxis: 'y',
+baseX: sx, baseY: sy,
+range: 34, speed: 1.5, phase: s
+});
+addCoinArc(sx + 16, sx + 102, sy - 24, 3);
+if (s === Math.floor(steps / 2) && Math.random() < 0.45) {
+spawnPowerup(sx + 59, sy - 54);
+}
+}
+cursor += valleyW;
+platforms.push({ x: cursor, y: GROUND_Y, w: 320, h: 120, type: 'ground' });
+addSafeZone(cursor - 30, cursor + 220);
+cursor += 320;
+continue;
+}
+const segW = 540 + Math.random() * 280;
+platforms.push({ x: cursor, y: GROUND_Y, w: segW, h: 120, type: 'ground' });
+addSafeZone(cursor - 20, cursor + 130);
+addSafeZone(cursor + segW - 120, cursor + segW + 20);
+if (setPiece === 0) {
+const bx = cursor + 65;
+platforms.push({ x: bx, y: GROUND_Y - 58, w: 96, h: 22, type: 'wood', posts: true });
+platforms.push({ x: bx + 110, y: GROUND_Y - 116, w: 108, h: 22, type: 'wood', posts: true });
+platforms.push({ x: bx + 232, y: GROUND_Y - 172, w: 136, h: 22, type: 'wood', posts: true });
+platforms.push({ x: bx + 382, y: GROUND_Y - 104, w: 96, h: 22, type: 'wood', posts: true });
+addCoinArc(bx + 15, bx + 85, GROUND_Y - 84, 3);
+addCoinArc(bx + 248, bx + 355, GROUND_Y - 198, 4);
+if (Math.random() < 0.45) spawnPowerup(bx + 300, GROUND_Y - 224);
+addSafeZone(bx - 40, bx + 478 + 200);
+} else if (setPiece === 1) {
+const bx = cursor + 70;
+const deckW = 240;
+platforms.push({ x: bx, y: GROUND_Y - 76, w: deckW, h: 22, type: 'wood', posts: true });
+platforms.push({ x: bx + 115, y: GROUND_Y - 156, w: deckW - 40, h: 22, type: 'wood', posts: false });
+platforms.push({ x: bx + 20, y: GROUND_Y - 168, w: 38, h: 38, type: 'qblock', used: false, reward: Math.random() < 0.5 ? 'powerup' : 'coins', bump: 0 });
+addCoinArc(bx + 20, bx + deckW - 20, GROUND_Y - 102, 4);
+addCoinArc(bx + 85, bx + deckW + 10, GROUND_Y - 196, 4);
+addSafeZone(bx - 40, bx + deckW + 210);
+} else if (setPiece === 3) {
+const bx = cursor + 70;
+platforms.push({ x: bx, y: GROUND_Y - 64, w: 105, h: 22, type: 'wood', posts: true });
+const rowX = bx + 145;
+const by = GROUND_Y - 120;
+for (let b = 0; b < 5; b++) {
+const isQ = (b === 1 || b === 3);
+platforms.push({
+x: rowX + b * 38, y: by, w: 38, h: 38,
+type: isQ ? 'qblock' : 'brick',
+used: false,
+reward: b === 3 ? 'powerup' : 'coins',
+bump: 0
+});
+coins.push({ x: rowX + b * 38 + 19, y: by - 26, r: 10, collected: false, bob: b * 0.4 });
+}
+addSafeZone(bx - 40, rowX + 190 + 200);
+} else if (setPiece === 4) {
+const sx = cursor + 85;
+hazards.push({ x: sx, y: GROUND_Y - 18, w: 40, h: 18, type: 'spring', bounceAnim: 0 });
+platforms.push({ x: sx + 85, y: GROUND_Y - 178, w: 260, h: 22, type: 'wood', posts: false });
+addCoinArc(sx + 100, sx + 325, GROUND_Y - 208, 6);
+if (Math.random() < 0.5) spawnPowerup(sx + 215, GROUND_Y - 232);
+addSafeZone(sx - 30, sx + 345 + 210);
+} else {
+const bx = cursor + 60;
+platforms.push({ x: bx, y: GROUND_Y - 72, w: 112, h: 22, type: 'wood', posts: true });
+platforms.push({
+x: bx + 150, y: GROUND_Y - 134, w: 115, h: 22,
+type: 'moving', moveAxis: 'x',
+baseX: bx + 150, baseY: GROUND_Y - 134,
+range: 46, speed: 1.55, phase: chunkIndex
+});
+platforms.push({ x: bx + 315, y: GROUND_Y - 82, w: 115, h: 22, type: 'wood', posts: true });
+addCoinArc(bx + 15, bx + 95, GROUND_Y - 98, 3);
+addCoinArc(bx + 330, bx + 415, GROUND_Y - 108, 3);
+addSafeZone(bx - 40, bx + 430 + 200);
+}
+if (cursor >= nextCheckpointX) {
+checkpoints.push({ x: cursor + segW - 90, y: GROUND_Y, activated: false });
+nextCheckpointX += checkpointSpacing;
+} else {
+const obsW = 58;
+const candidateX = cursor + segW - 190;
+if (candidateX > lastHazardEndX + 300 && !isInsideSafeZone(candidateX, obsW)) {
+const obsRoll = Math.random();
+if (obsRoll < 0.28) {
+const isSaw = Math.random() < 0.5;
+hazards.push({
+x: candidateX,
+y: GROUND_Y - 78,
+w: isSaw ? 42 : 58,
+h: isSaw ? 42 : 44,
+type: isSaw ? 'overhead_saw' : 'overhead_beam',
+slidUnder: false
+});
+for (let c = 0; c < 3; c++) {
+coins.push({ x: candidateX + 4 + c * 22, y: GROUND_Y - 16, r: 9, collected: false, bob: c });
+}
+} else if (obsRoll < 0.45) {
+hazards.push({ x: candidateX, y: GROUND_Y - 38, w: 38, h: 38, type: 'crate', hp: 1 });
+} else if (biome.hazard === 'pipe') {
+const ph = 44 + Math.floor(Math.random() * 20);
+platforms.push({ x: candidateX, y: GROUND_Y - ph, w: 52, h: ph, type: 'pipe' });
+addSafeZone(candidateX - 30, candidateX + 52 + 185);
+} else if (biome.hazard === 'cactus') {
+hazards.push({ x: candidateX, y: GROUND_Y - 44, w: 28, h: 44, type: 'cactus' });
+} else if (biome.hazard === 'icicle') {
+hazards.push({ x: candidateX, y: GROUND_Y - 32, w: 34, h: 32, type: 'icicle' });
+} else if (biome.hazard === 'fire') {
+hazards.push({ x: candidateX, y: GROUND_Y - 14, w: 34, h: 14, type: 'firetrap', timer: Math.random() * 3 });
+} else {
+hazards.push({ x: candidateX, y: GROUND_Y - 26, w: 38, h: 26, type: 'darkspike' });
+}
+lastHazardEndX = candidateX + obsW;
+}
+}
+const extraChance = Math.min(0.75, 0.12 + stageDiff * 0.16 + progress * 0.2);
+const foeCount = Math.random() < extraChance ? 2 : 1;
+const effBiome = { ...biome, difficulty: stageDiff };
+for (let f = 0; f < foeCount; f++) {
+const ex = cursor + 150 + f * 220 + Math.random() * 90;
+if (ex < cursor + segW - 60 && !isInsideSafeZone(ex, 36)) {
+spawnBiomeEnemy(ex, GROUND_Y, effBiome, cursor + 30, cursor + segW - 30);
+}
+}
+if (Math.random() < 0.28 + progress * 0.14) {
+const gapW = 82 + Math.random() * 44;
+if (biome.id === 'lava') {
+hazards.push({ x: cursor + segW, y: GROUND_Y + 26, w: gapW, h: 80, type: 'lava_pool' });
+}
+addCoinArc(cursor + segW + 10, cursor + segW + gapW - 10, GROUND_Y - 72, 3);
+cursor += segW + gapW;
+addSafeZone(cursor - 20, cursor + 175);
+} else {
+cursor += segW;
+}
+}
+const arenaStart = stageBossX - 240;
+platforms.push({ x: arenaStart, y: GROUND_Y, w: 1280, h: 120, type: 'ground' });
+decor.push({ x: stageBossX + 560, y: GROUND_Y, kind: 'castle' });
+platforms.push({ x: arenaStart + 140, y: GROUND_Y - 110, w: 124, h: 22, type: 'wood', posts: true });
+platforms.push({ x: arenaStart + 520, y: GROUND_Y - 110, w: 124, h: 22, type: 'wood', posts: true });
+spawnPowerup(arenaStart + 200, GROUND_Y - 150, 'health');
+spawnPowerup(arenaStart + 580, GROUND_Y - 150, 'fire');
+initWeather(biome);
+}
+function generateSurvivalArena(biomeIdx) {
+const biome = BIOMES[biomeIdx];
+platforms = [
+{ x: -120, y: GROUND_Y, w: 1500, h: 120, type: 'ground' },
+{ x: 160, y: GROUND_Y - 100, w: 150, h: 20, type: 'plat' },
+{ x: 520, y: GROUND_Y - 155, w: 180, h: 20, type: 'moving', moveAxis: 'x', baseX: 520, baseY: GROUND_Y - 155, range: 90, speed: 1.4, phase: 0 },
+{ x: 880, y: GROUND_Y - 100, w: 150, h: 20, type: 'plat' }
+];
+hazards = [
+{ x: 380, y: GROUND_Y - 18, w: 40, h: 18, type: 'spring', bounceAnim: 0 },
+{ x: 770, y: GROUND_Y - 18, w: 40, h: 18, type: 'spring', bounceAnim: 0 }
+];
+coins = [];
+powerups = [];
+checkpoints = [];
+enemies = [];
+projectiles = [];
+particles = [];
+floatTexts = [];
+decor = [
+{ x: 600, y: GROUND_Y, kind: 'sign', text: 'SURVIVAL ARENA' }
+];
+boss = null;
+initWeather(biome);
+startSurvivalWave(1);
+}
+function startSurvivalWave(waveNum) {
+survivalWave = waveNum;
+if (waveNum > saveData.survivalBestWave) {
+saveData.survivalBestWave = waveNum;
+persistSave();
+}
+if (waveNum >= 5) unlockAchievement('wave5');
+if (waveNum > 1 && (waveNum - 1) % 3 === 0) {
+currentBiomeIdx = (currentBiomeIdx + 1) % BIOMES.length;
+initWeather(BIOMES[currentBiomeIdx]);
+sound.startMusic(currentBiomeIdx, false);
+}
+const isBossWave = waveNum % 3 === 0;
+waveKillsRemaining = isBossWave ? 4 + waveNum : 5 + waveNum * 2;
+waveSpawnTimer = 0.6;
+showBanner(`WAVE ${waveNum}`, isBossWave ? `BOSS WAVE — ${BIOMES[currentBiomeIdx].bossName} approaches!` : `${BIOMES[currentBiomeIdx].name} — Defeat ${waveKillsRemaining} foes!`);
+spawnPowerup(235, GROUND_Y - 140);
+spawnPowerup(955, GROUND_Y - 140);
+for (let i = 0; i < 6; i++) {
+coins.push({ x: 220 + i * 150, y: GROUND_Y - 40 - (i % 2) * 80, r: 10, collected: false, bob: i });
+}
+if (isBossWave) {
+spawnBoss(960, GROUND_Y - 96, BIOMES[currentBiomeIdx], 1 + (waveNum - 3) * 0.2);
+}
+updateHUD();
+}
+function spawnPowerup(x, y, forcedType = null) {
+const types = ['speed', 'shield', 'fire', 'wings', 'health', 'magnet'];
+const type = forcedType || types[Math.floor(Math.random() * types.length)];
+powerups.push({ x, y, r: 15, type, collected: false, bob: Math.random() * Math.PI * 2 });
+}
+function spawnBiomeEnemy(x, groundY, biome, minX, maxX, forcedKind = null) {
+const roll = Math.random();
+let kind = forcedKind;
+if (!kind) {
+if (roll < 0.34) kind = 'shroom';
+else if (roll < 0.56) kind = 'flyer';
+else if (roll < 0.75) kind = 'spiky';
+else if (roll < 0.90) kind = 'hopper';
+else kind = 'elite';
+}
+if (biome.difficulty >= 1.7 && kind === 'shroom' && Math.random() < 0.35) kind = 'elite';
+enemies.push({
+kind,
+x,
+y: kind === 'flyer' ? groundY - 125 - Math.random() * 50 : groundY - 34,
+w: kind === 'elite' ? 38 : 32,
+h: kind === 'elite' ? 44 : 32,
+vx: (Math.random() < 0.5 ? -1 : 1) * (kind === 'shroom' ? 75 : kind === 'spiky' ? 60 : kind === 'elite' ? 95 : 85) * Math.min(1.45, 0.85 + biome.difficulty * 0.22),
+vy: 0,
+hp: kind === 'elite' ? 3 : kind === 'spiky' ? 2 : 1,
+maxHp: kind === 'elite' ? 3 : kind === 'spiky' ? 2 : 1,
+minX, maxX,
+timer: Math.random() * 2,
+shootCd: 2.2 + Math.random() * 1.5,
+onGround: false,
+hurtFlash: 0,
+spiky: kind === 'spiky',
+dead: false
+});
+}
+function spawnBoss(x, y, biome, mult = 1) {
+const maxHp = Math.round((14 + biome.difficulty * 6) * mult);
+boss = {
+name: biome.bossName,
+color: biome.bossColor,
+x, y,
+w: 84, h: 88,
+vx: -90, vy: 0,
+hp: maxHp, maxHp,
+onGround: false,
+state: 'patrol',
+stateTimer: 2.0,
+hurtFlash: 0,
+facing: -1,
+arenaMinX: gameMode === 'survival' ? 20 : stageBossX - 220,
+arenaMaxX: gameMode === 'survival' ? 1160 : stageBossX + 780
+};
+sound.sfxBossRoar();
+sound.startMusic(currentBiomeIdx, true);
+document.getElementById('boss-hud').classList.add('visible');
+document.getElementById('boss-name').textContent = boss.name;
+updateBossHUD();
+updateTouchVisibility();
+showBanner(`⚠ ${boss.name} ⚠`, 'Defeat the Kingdom Guardian!');
+}
+function initWeather(biome) {
+weatherParticles = [];
+for (let i = 0; i < 42; i++) {
+weatherParticles.push({
+x: Math.random() * 1200,
+y: Math.random() * LOGICAL_H,
+r: 2 + Math.random() * 3,
+vx: biome.weather === 'sand' ? -140 : biome.weather === 'snow' ? -25 : biome.weather === 'embers' ? 12 : -20,
+vy: biome.weather === 'embers' ? -45 - Math.random() * 35 : 30 + Math.random() * 45,
+phase: Math.random() * Math.PI * 2
+});
+}
+}
+// =========================================================
+// 8. PARTICLES, FLOATING TEXT & ACHIEVEMENTS
+// =========================================================
+function emitParticles(x, y, color, count = 10, speed = 150) {
+for (let i = 0; i < count; i++) {
+const ang = Math.random() * Math.PI * 2;
+const spd = (0.3 + Math.random() * 0.8) * speed;
+particles.push({
+x, y,
+vx: Math.cos(ang) * spd,
+vy: Math.sin(ang) * spd - 40,
+life: 0.35 + Math.random() * 0.35,
+maxLife: 0.7,
+r: 2.5 + Math.random() * 3.5,
+color
+});
+}
+}
+function addFloatText(x, y, text, color = '#fde047') {
+floatTexts.push({ x, y, text, color, life: 0.95, vy: -45 });
+}
+function triggerShake(mag, dur = 0.2) {
+if (!saveData.settings.screenShake) return;
+shakeMag = Math.max(shakeMag, mag);
+shakeTime = Math.max(shakeTime, dur);
+}
+let bannerTimeout = null;
+function showBanner(title, sub = '') {
+const el = document.getElementById('banner-msg');
+document.getElementById('banner-title').textContent = title;
+document.getElementById('banner-sub').textContent = sub;
+el.classList.add('show');
+if (bannerTimeout) clearTimeout(bannerTimeout);
+bannerTimeout = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function unlockAchievement(id) {
+if (saveData.achievements.includes(id)) return;
+const ach = ACHIEVEMENTS.find(a => a.id === id);
+if (!ach) return;
+saveData.achievements.push(id);
+persistSave();
+sound.sfxAchievement();
+const container = document.getElementById('toast-container');
+const toast = document.createElement('div');
+toast.className = 'toast';
+toast.innerHTML = `<div class="toast-icon">${ach.icon}</div><div><div class="toast-title">Achievement Unlocked!</div><div class="toast-desc">${ach.name}</div></div>`;
+container.appendChild(toast);
+setTimeout(() => {
+toast.style.opacity = '0';
+toast.style.transition = 'opacity 0.35s';
+setTimeout(() => toast.remove(), 360);
+}, 3400);
+}
+// =========================================================
+// 9. CORE GAMEPLAY PHYSICS & CONTINUOUS RUN LOGIC
+// =========================================================
+function rectsOverlap(a, b) {
+return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function startRun(mode, stageOrBiomeIdx = 0) {
+sound.init();
+gameMode = mode;
+if (mode === 'adventure') {
+currentStageIdx = Math.max(0, Math.min(STAGES.length - 1, stageOrBiomeIdx));
+currentBiomeIdx = STAGES[currentStageIdx].biomeIdx;
+} else {
+currentBiomeIdx = stageOrBiomeIdx % BIOMES.length;
+}
+runScore = 0;
+runCoins = 0;
+runKills = 0;
+runTime = 0;
+runMaxX = 0;
+comboCount = 0;
+comboTimer = 0;
+cameraX = 0;
+shakeTime = 0;
+player = createPlayer(110, GROUND_Y - 54);
+document.getElementById('boss-hud').classList.remove('visible');
+if (mode === 'adventure') {
+const st = STAGES[currentStageIdx];
+generateAdventureStage(currentStageIdx);
+showBanner(`STAGE ${st.number}: ${st.title.toUpperCase()}`, `${BIOMES[currentBiomeIdx].name} — Reach the Royal Castle!`);
+} else {
+generateSurvivalArena(currentBiomeIdx);
+}
+hideAllModals();
+gameState = 'PLAYING';
+document.getElementById('hud').classList.add('visible');
+updateTouchVisibility();
+updateHUD();
+sound.startMusic(currentBiomeIdx, false);
+}
+function damagePlayer(amount = 1, knockDir = -1) {
+if (!player || player.invuln > 0 || player.dashTimer > 0 || player.stormTimer > 0) return;
+if (player.buffs.shield) {
+player.buffs.shield = false;
+player.invuln = 1.1;
+sound.sfxPowerup();
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#38bdf8', 18, 220);
+addFloatText(player.x, player.y - 12, 'SHIELD BLOCK!', '#38bdf8');
+triggerShake(5, 0.16);
+updateHUD();
+return;
+}
+player.hp -= amount;
+player.invuln = 1.35;
+player.vx = (saveData.settings.autoRun && gameMode === 'adventure' && !boss) ? 140 : knockDir * 190;
+player.vy = -250;
+sound.sfxHurt();
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#ef4444', 14, 180);
+triggerShake(7, 0.22);
+if (player.hp <= 0) loseLife();
+updateHUD();
+}
+function loseLife() {
+player.lives--;
+if (player.lives <= 0) {
+endRun(false);
+return;
+}
+player.hp = player.maxHp;
+player.invuln = 2.0;
+player.vx = 0;
+player.vy = 0;
+if (gameMode === 'survival') {
+player.x = 560;
+player.y = GROUND_Y - 120;
+} else {
+player.x = player.spawnX;
+player.y = player.spawnY - 20;
+}
+addFloatText(player.x, player.y - 16, `LIVES: ${player.lives}`, '#fb7185');
+updateHUD();
+}
+function triggerAttack() {
+if (player.attackCd > 0) return;
+player.attackTimer = 0.22;
+player.attackCd = 0.28;
+sound.sfxAttack();
+const slashBox = {
+x: player.facing === 1 ? player.x + player.w - 4 : player.x - 46,
+y: player.y,
+w: 50,
+h: player.h
+};
+hitEnemiesInBox(slashBox, 1, true);
+for (const h of hazards) {
+if (h.type === 'crate' && !h.broken && rectsOverlap(slashBox, h)) {
+h.broken = true;
+runScore += 40;
+sound.sfxEnemyDie();
+emitParticles(h.x + h.w / 2, h.y + h.h / 2, '#b45309', 14, 190);
+addFloatText(h.x + 12, h.y, 'SMASH! +40', '#fde047');
+coins.push({ x: h.x + h.w / 2, y: h.y + 10, r: 10, collected: false, bob: 0 });
+}
+}
+if (player.buffs.fire > 0) {
+sound.sfxFireball();
+projectiles.push({
+fromPlayer: true,
+kind: 'fireball',
+x: player.facing === 1 ? player.x + player.w : player.x - 14,
+y: player.y + player.h * 0.42,
+w: 14, h: 14,
+vx: player.facing * 500,
+vy: -60,
+gravity: 520,
+bounces: 2,
+damage: 2,
+life: 2.0
+});
+}
+}
+function triggerSpecial() {
+if (player.specialCd > 0) return;
+const h = player.hero;
+player.specialCd = h.specialCd;
+sound.sfxSpecial();
+triggerShake(6, 0.2);
+addFloatText(player.x, player.y - 18, h.specialName.toUpperCase() + '!', h.accent);
+if (h.id === 'pip') {
+player.dashTimer = 0.28;
+player.vx = player.facing * 640;
+player.vy = 0;
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#fbbf24', 18, 240);
+} else if (h.id === 'lyra') {
+[-90, 0, 90].forEach(vy => {
+projectiles.push({
+fromPlayer: true,
+kind: 'arrow',
+x: player.x + player.w / 2,
+y: player.y + player.h * 0.4,
+w: 22, h: 8,
+vx: player.facing * 560,
+vy,
+gravity: 0,
+pierce: true,
+damage: 2,
+life: 1.4
+});
+});
+} else if (h.id === 'pyro') {
+for (let i = 0; i < 8; i++) {
+const ang = (Math.PI * 2 / 8) * i;
+projectiles.push({
+fromPlayer: true,
+kind: 'fireball',
+x: player.x + player.w / 2,
+y: player.y + player.h / 2,
+w: 14, h: 14,
+vx: Math.cos(ang) * 380,
+vy: Math.sin(ang) * 380,
+gravity: 160,
+bounces: 1,
+damage: 2,
+life: 1.3
+});
+}
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#f97316', 24, 260);
+} else if (h.id === 'vex') {
+player.stormTimer = 0.85;
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#a855f7', 24, 260);
+}
+}
+function hitEnemiesInBox(box, dmg, knockback = false) {
+for (const e of enemies) {
+if (!e.dead && rectsOverlap(box, e)) damageEnemy(e, dmg, knockback);
+}
+if (boss && boss.hp > 0 && rectsOverlap(box, boss)) damageBoss(dmg);
+}
+function damageEnemy(e, dmg, knockback = false) {
+e.hp -= dmg;
+e.hurtFlash = 0.18;
+if (knockback) {
+e.vx = (e.x < player.x ? -1 : 1) * 160;
+e.vy = -160;
+}
+if (e.hp <= 0) {
+e.dead = true;
+runKills++;
+saveData.totalEnemiesDefeated++;
+comboCount++;
+comboTimer = 2.6;
+const pts = (e.kind === 'elite' ? 250 : 120) * Math.min(4, comboCount);
+runScore += pts;
+sound.sfxEnemyDie();
+emitParticles(e.x + e.w / 2, e.y + e.h / 2, '#fbbf24', 14, 200);
+addFloatText(e.x, e.y - 10, `+${pts}${comboCount > 1 ? ` x${comboCount}` : ''}`, '#fde047');
+const drops = e.kind === 'elite' ? 3 : 1;
+for (let i = 0; i < drops; i++) {
+coins.push({ x: e.x + e.w / 2 + (i - 1) * 18, y: e.y + 8, r: 10, collected: false, bob: i });
+}
+if (saveData.totalEnemiesDefeated >= 10) unlockAchievement('kills10');
+if (gameMode === 'survival') waveKillsRemaining = Math.max(0, waveKillsRemaining - 1);
+} else {
+sound.sfxStomp();
+emitParticles(e.x + e.w / 2, e.y + e.h / 2, '#fff', 6, 120);
+}
+}
+function damageBoss(dmg) {
+if (!boss || boss.hp <= 0) return;
+boss.hp = Math.max(0, boss.hp - dmg);
+boss.hurtFlash = 0.16;
+triggerShake(5, 0.14);
+sound.sfxStomp();
+emitParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, '#fbbf24', 10, 180);
+updateBossHUD();
+if (boss.hp <= 0) {
+runScore += 1500;
+runKills++;
+saveData.totalEnemiesDefeated++;
+triggerShake(12, 0.45);
+sound.sfxVictory();
+emitParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, '#fbbf24', 42, 320);
+emitParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.color, 30, 260);
+addFloatText(boss.x + 20, boss.y, '+1500 BOSS DEFEATED!', '#fde047');
+document.getElementById('boss-hud').classList.remove('visible');
+unlockAchievement('boss1');
+for (let i = 0; i < 12; i++) {
+coins.push({ x: boss.x - 40 + i * 16, y: GROUND_Y - 30 - (i % 3) * 28, r: 10, collected: false, bob: i * 0.4 });
+}
+if (gameMode === 'adventure') {
+if (!saveData.completedStages.includes(currentStageIdx)) {
+saveData.completedStages.push(currentStageIdx);
+}
+if (!saveData.completedBiomes.includes(BIOMES[currentBiomeIdx].id)) {
+saveData.completedBiomes.push(BIOMES[currentBiomeIdx].id);
+if (saveData.completedBiomes.length >= BIOMES.length) unlockAchievement('all5');
+}
+persistSave();
+setTimeout(() => { if (gameState === 'PLAYING') endRun(true); }, 1200);
+} else {
+boss = null;
+sound.startMusic(currentBiomeIdx, false);
+}
+}
+}
+function updateBossHUD() {
+if (!boss) return;
+const pct = Math.max(0, Math.round((boss.hp / boss.maxHp) * 100));
+document.getElementById('boss-bar-fill').style.width = pct + '%';
+document.getElementById('boss-hp-text').textContent = `${boss.hp} / ${boss.maxHp}`;
+}
+function endRun(stageCleared) {
+gameState = stageCleared ? 'STAGE_CLEAR' : 'GAMEOVER';
+sound.stopMusic();
+if (!stageCleared) sound.sfxGameOver();
+clearInputs();
+updateTouchVisibility();
+document.getElementById('hud').classList.remove('visible');
+document.getElementById('boss-hud').classList.remove('visible');
+const isNewRecord = runScore > saveData.highScore;
+if (isNewRecord) saveData.highScore = runScore;
+saveData.coins += runCoins;
+if (runTime > saveData.bestSurvivalSeconds) saveData.bestSurvivalSeconds = Math.floor(runTime);
+persistSave();
+const titleEl = document.getElementById('end-title');
+const subEl = document.getElementById('end-sub');
+const nextBtn = document.getElementById('btn-next-stage');
+if (stageCleared) {
+const isFinal = currentStageIdx >= STAGES.length - 1;
+const curSt = STAGES[currentStageIdx];
+const nextSt = STAGES[currentStageIdx + 1];
+titleEl.textContent = isFinal ? '👑 ALL 30 STAGES CONQUERED!' : `🎉 STAGE ${curSt.number} CLEARED!`;
+titleEl.style.color = '#fbbf24';
+subEl.textContent = isFinal
+? 'You conquered all 30 Stages and saved all 5 Kingdoms!'
+: `Victory in ${curSt.title}! Up next: Stage ${nextSt.number} — ${nextSt.title}.`;
+nextBtn.textContent = isFinal ? '' : `➡ NEXT: STAGE ${nextSt.number}`;
+nextBtn.style.display = isFinal ? 'none' : 'inline-flex';
+} else {
+titleEl.textContent = '💀 GAME OVER';
+titleEl.style.color = '#ef4444';
+subEl.textContent = gameMode === 'survival'
+? `You survived to Wave ${survivalWave} (${Math.floor(runTime)}s)!`
+: `Fallen in ${BIOMES[currentBiomeIdx].name}. Try again!`;
+nextBtn.style.display = 'none';
+}
+document.getElementById('end-new-record').style.display = isNewRecord ? 'block' : 'none';
+document.getElementById('end-score').textContent = runScore.toLocaleString();
+document.getElementById('end-dist').textContent = gameMode === 'survival' ? `Wave ${survivalWave}` : `${Math.floor(runMaxX / 10)}m`;
+document.getElementById('end-coins').textContent = `+${runCoins}`;
+document.getElementById('end-kills').textContent = runKills;
+showModal('modal-end');
+}
+function updateGame(dt) {
+worldTime += dt;
+if (gameState !== 'PLAYING') return;
+runTime += dt;
+if (runTime >= 300) unlockAchievement('survive5m');
+const biome = BIOMES[currentBiomeIdx];
+if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+if (comboTimer > 0) {
+comboTimer -= dt;
+if (comboTimer <= 0) comboCount = 0;
+}
+for (const p of platforms) {
+if (p.x + p.w < cameraX - 220 || p.x > cameraX + logicalW + 260) { p.dx = 0; p.dy = 0; continue; }
+if (p.type === 'moving') {
+const oldX = p.x, oldY = p.y;
+p.phase += dt * p.speed;
+if (p.moveAxis === 'x') p.x = p.baseX + Math.sin(p.phase) * p.range;
+else p.y = p.baseY + Math.sin(p.phase) * p.range;
+p.dx = p.x - oldX;
+p.dy = p.y - oldY;
+} else {
+p.dx = 0; p.dy = 0;
+}
+}
+if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+if (player.attackTimer > 0) player.attackTimer = Math.max(0, player.attackTimer - dt);
+if (player.attackCd > 0) player.attackCd = Math.max(0, player.attackCd - dt);
+if (player.specialCd > 0) player.specialCd = Math.max(0, player.specialCd - dt);
+if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
+if (player.stormTimer > 0) player.stormTimer = Math.max(0, player.stormTimer - dt);
+['speed', 'fire', 'wings', 'magnet'].forEach(k => {
+if (player.buffs[k] > 0) player.buffs[k] = Math.max(0, player.buffs[k] - dt);
+});
+player.maxJumps = player.buffs.wings > 0 ? 3 : 2;
+if (keys.downPressed) {
+keys.downPressed = false;
+if (!player.onGround && player.vy < 460) {
+player.vy = 560;
+sound.sfxSlide();
+emitParticles(player.x + player.w / 2, player.y, '#bae6fd', 5, 90);
+} else if (player.onGround) {
+sound.sfxSlide();
+}
+}
+const wantCrouch = keys.down && player.onGround && player.dashTimer <= 0;
+if (wantCrouch && !player.crouching) {
+player.crouching = true;
+player.y += (player.normalH - player.crouchH);
+player.h = player.crouchH;
+} else if (!wantCrouch && player.crouching) {
+player.crouching = false;
+player.y -= (player.normalH - player.crouchH);
+player.h = player.normalH;
+}
+const speedBoost = player.buffs.speed > 0 ? 1.35 : 1.0;
+const sprintMul = keys.run ? 1.28 : 1.0;
+const isAutoRunning = saveData.settings.autoRun && gameMode === 'adventure' && !(stageBossSpawned && boss);
+const progressiveBoost = Math.min(1.28, 1 + runTime * 0.0025);
+const stageSpd = gameMode === 'adventure' ? (STAGES[currentStageIdx]?.speedScale || 1) : 1;
+const maxSpeed = 230 * stageSpd * player.hero.speedMul * speedBoost * sprintMul * progressiveBoost;
+const moveAccel = 1850 * biome.accel;
+if (player.dashTimer > 0) {
+hitEnemiesInBox({ x: player.x - 8, y: player.y, w: player.w + 16, h: player.h }, 2, true);
+emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#fbbf24', 2, 70);
+} else if (isAutoRunning) {
+player.facing = 1;
+const targetVx = keys.left ? maxSpeed * 0.52 : keys.right ? maxSpeed * 1.18 : maxSpeed;
+player.vx += (targetVx - player.vx) * Math.min(1, dt * 8);
+if (player.crouching && Math.random() < 0.3) {
+emitParticles(player.x + 4, player.y + player.h, '#e2e8f0', 1, 50);
+}
+} else {
+const manualMax = maxSpeed * (player.crouching ? 0.45 : 1.0);
+if (keys.left) {
+player.vx -= moveAccel * dt;
+player.facing = -1;
+} else if (keys.right) {
+player.vx += moveAccel * dt;
+player.facing = 1;
+} else {
+player.vx *= Math.pow(biome.friction, dt * 60);
+if (Math.abs(player.vx) < 6) player.vx = 0;
+}
+player.vx = Math.max(-manualMax, Math.min(manualMax, player.vx));
+}
+if (player.stormTimer > 0) {
+hitEnemiesInBox({ x: player.x - 36, y: player.y - 24, w: player.w + 72, h: player.h + 48 }, 1, true);
+if (Math.random() < 0.5) emitParticles(player.x + player.w / 2, player.y + player.h / 2, '#c084fc', 2, 160);
+}
+if (keys.jumpPressed) {
+keys.jumpPressed = false;
+if (player.onGround || player.jumpsUsed < player.maxJumps) {
+const isMidAir = !player.onGround;
+if (player.crouching) {
+player.crouching = false;
+player.y -= (player.normalH - player.crouchH);
+player.h = player.normalH;
+}
+player.vy = (isMidAir ? -495 : -545) * player.hero.jumpMul;
+player.onGround = false;
+player.jumpsUsed++;
+sound.sfxJump(isMidAir);
+emitParticles(player.x + player.w / 2, player.y + player.h, isMidAir ? '#bae6fd' : '#e2e8f0', 7, 110);
+}
+}
+if (keys.attackPressed) { keys.attackPressed = false; triggerAttack(); }
+if (keys.specialPressed) { keys.specialPressed = false; triggerSpecial(); }
+const GRAVITY = 1360;
+if (player.dashTimer <= 0) player.vy = Math.min(820, player.vy + GRAVITY * dt);
+player.x += player.vx * dt;
+if (gameMode === 'survival') {
+player.x = Math.max(0, Math.min(1200 - player.w, player.x));
+} else {
+player.x = Math.max(0, player.x);
+if (stageBossSpawned && boss) {
+player.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - player.w, player.x));
+}
+}
+for (const p of platforms) {
+if (p.bump > 0) p.bump = Math.max(0, p.bump - dt * 55);
+if (p.type === 'pipe' || p.type === 'ground') {
+if (player.y + player.h <= p.y + 12) continue;
+if (rectsOverlap(player, p)) {
+if (p.type === 'pipe' && isAutoRunning && player.onGround) {
+player.vy = -485 * player.hero.jumpMul;
+player.onGround = false;
+player.jumpsUsed = 1;
+sound.sfxJump(false);
+} else {
+if (player.vx > 0) player.x = p.x - player.w;
+else if (player.vx < 0) player.x = p.x + p.w;
+player.vx = 0;
+}
+}
+}
+}
+const prevBottom = player.y + player.h;
+const prevTop = player.y;
+player.y += player.vy * dt;
+player.onGround = false;
+for (const p of platforms) {
+const withinX = player.x + player.w - 4 > p.x && player.x + 4 < p.x + p.w;
+if (!withinX) continue;
+if (player.vy >= 0 && prevBottom <= p.y + 16 && player.y + player.h >= p.y) {
+player.y = p.y - player.h;
+player.vy = 0;
+player.onGround = true;
+player.jumpsUsed = 0;
+if (p.dx) player.x += p.dx;
+} else if ((p.type === 'wood' || p.type === 'plat' || p.type === 'moving' || p.type === 'qblock' || p.type === 'brick') && player.vy < 0 && prevTop >= p.y + p.h - 18 && player.y <= p.y + p.h) {
+player.y = p.y + p.h;
+player.vy = 70;
+p.bump = 10;
+if (p.type === 'qblock' && !p.used) {
+p.used = true;
+sound.sfxPowerup();
+emitParticles(p.x + p.w / 2, p.y, '#fde047', 12, 170);
+if (p.reward === 'powerup') {
+spawnPowerup(p.x + p.w / 2, p.y - 24);
+addFloatText(p.x + 19, p.y - 18, 'POWER-UP!', '#fde047');
+} else {
+runCoins += 5;
+saveData.totalCoinsCollected += 5;
+runScore += 150;
+sound.sfxCoin();
+addFloatText(p.x + 19, p.y - 18, '+5 COINS!', '#fde047');
+if (saveData.totalCoinsCollected >= 100) unlockAchievement('coins100');
+}
+} else {
+sound.sfxStomp();
+emitParticles(p.x + p.w / 2, p.y + p.h, '#d97706', 6, 110);
+}
+} else if ((p.type === 'pipe' || p.type === 'ground') && player.vy < 0 && rectsOverlap(player, p)) {
+player.y = p.y + p.h;
+player.vy = 0;
+}
+}
+if (Math.abs(player.vx) > 20 && player.onGround) {
+player.animFrame += dt * (Math.abs(player.vx) / 34);
+}
+if (gameMode === 'adventure' && player.x > runMaxX) {
+runScore += Math.floor((player.x - runMaxX) * 0.25);
+runMaxX = player.x;
+if (runMaxX / 10 >= 500) unlockAchievement('dist500');
+}
+if (player.y > LOGICAL_H + 60) {
+sound.sfxHurt();
+loseLife();
+}
+if (gameMode === 'adventure' && !stageBossSpawned && player.x >= stageBossX - 180) {
+stageBossSpawned = true;
+spawnBoss(stageBossX + 260, GROUND_Y - 96, biome, +(0.85 + currentStageIdx * 0.08).toFixed(2));
+}
+if (gameMode === 'survival') {
+if (waveKillsRemaining > 0 && enemies.filter(e => !e.dead).length < Math.min(7, 3 + Math.floor(survivalWave / 2))) {
+waveSpawnTimer -= dt;
+if (waveSpawnTimer <= 0) {
+const spawnX = Math.random() < 0.5 ? 40 : 1140;
+spawnBiomeEnemy(spawnX, GROUND_Y, biome, 20, 1180);
+waveSpawnTimer = Math.max(0.75, 2.2 - survivalWave * 0.14);
+}
+} else if (waveKillsRemaining <= 0 && enemies.filter(e => !e.dead).length === 0 && !boss) {
+runScore += 400 * survivalWave;
+startSurvivalWave(survivalWave + 1);
+}
+}
+for (const h of hazards) {
+if (h.broken) continue;
+if (h.x + h.w < cameraX - 180 || h.x > cameraX + logicalW + 220) continue;
+if (h.type === 'spring') {
+if (h.bounceAnim > 0) h.bounceAnim = Math.max(0, h.bounceAnim - dt * 4);
+if (rectsOverlap(player, h) && player.vy >= -40) {
+player.vy = -730;
+player.onGround = false;
+player.jumpsUsed = 1;
+h.bounceAnim = 1;
+sound.sfxSpring();
+emitParticles(h.x + h.w / 2, h.y, '#f472b6', 12, 180);
+addFloatText(h.x + 14, h.y - 14, 'BOING!', '#f472b6');
+}
+continue;
+}
+if (h.type === 'boulder') {
+h.x += h.vx * dt;
+h.rot += h.vx * dt * 0.05;
+if (h.x < h.minX) { h.x = h.minX; h.vx = Math.abs(h.vx); }
+if (h.x + h.w > h.maxX) { h.x = h.maxX - h.w; h.vx = -Math.abs(h.vx); }
+if (rectsOverlap(player, h)) {
+if (player.dashTimer > 0 || player.stormTimer > 0) {
+h.broken = true;
+runScore += 60;
+emitParticles(h.x + 17, h.y + 17, '#94a3b8', 14, 180);
+} else {
+damagePlayer(1, player.x < h.x ? -1 : 1);
+}
+}
+continue;
+}
+if (h.type === 'crate') {
+if (rectsOverlap(player, h)) {
+const stomping = player.vy >= 0 && (player.y + player.h - player.vy * dt) <= h.y + 14;
+if (stomping) {
+player.y = h.y - player.h;
+player.vy = 0;
+player.onGround = true;
+player.jumpsUsed = 0;
+} else if (player.dashTimer > 0) {
+h.broken = true;
+runScore += 40;
+emitParticles(h.x + 19, h.y + 19, '#b45309', 14, 190);
+} else {
+damagePlayer(1, -1);
+}
+}
+continue;
+}
+if (h.type === 'overhead_saw' || h.type === 'overhead_beam') {
+if (rectsOverlap(player, h)) {
+damagePlayer(1, -1);
+} else if (!h.slidUnder && player.crouching && player.x > h.x + h.w * 0.3 && player.x < h.x + h.w) {
+h.slidUnder = true;
+runScore += 35;
+addFloatText(player.x + 16, player.y - 16, 'SLIDE! +35', '#38bdf8');
+}
+continue;
+}
+if (h.type === 'firetrap') {
+h.timer += dt;
+h.active = (h.timer % 2.8) < 1.3;
+if (h.active) {
+const fireBox = { x: h.x + 4, y: h.y - 54, w: h.w - 8, h: 54 };
+if (rectsOverlap(player, fireBox)) damagePlayer(1, player.x < h.x ? -1 : 1);
+}
+} else if (rectsOverlap(player, h)) {
+damagePlayer(1, player.x < h.x ? -1 : 1);
+}
+}
+hazards = hazards.filter(h => !h.broken);
+for (const cp of checkpoints) {
+if (!cp.activated && Math.abs(player.x - cp.x) < 40) {
+cp.activated = true;
+player.spawnX = cp.x;
+player.spawnY = cp.y - player.h;
+player.hp = Math.min(player.maxHp, player.hp + 1);
+sound.sfxCheckpoint();
+emitParticles(cp.x, cp.y - 48, '#fbbf24', 22, 200);
+addFloatText(cp.x - 30, cp.y - 72, 'CHECKPOINT!', '#6ee7b7');
+showBanner('CHECKPOINT REACHED', 'Respawn saved & +1 Health restored!');
+}
+}
+const magnetRange = (player.buffs.magnet > 0 || player.stormTimer > 0) ? 230 : 0;
+for (const c of coins) {
+if (c.collected) continue;
+if (c.x < cameraX - 100 || c.x > cameraX + logicalW + 180) continue;
+c.bob += dt * 4.5;
+const dx = (player.x + player.w / 2) - c.x;
+const dy = (player.y + player.h / 2) - c.y;
+const dist = Math.hypot(dx, dy);
+if (magnetRange > 0 && dist < magnetRange && dist > 1) {
+c.x += (dx / dist) * 440 * dt;
+c.y += (dy / dist) * 440 * dt;
+}
+if (dist < c.r + 22) {
+c.collected = true;
+runCoins++;
+saveData.totalCoinsCollected++;
+runScore += 25;
+sound.sfxCoin();
+emitParticles(c.x, c.y, '#fde047', 6, 110);
+if (saveData.totalCoinsCollected >= 100) unlockAchievement('coins100');
+}
+}
+for (const pu of powerups) {
+if (pu.collected) continue;
+pu.bob += dt * 3.8;
+const dist = Math.hypot((player.x + player.w / 2) - pu.x, (player.y + player.h / 2) - pu.y);
+if (dist < pu.r + 22) {
+pu.collected = true;
+sound.sfxPowerup();
+emitParticles(pu.x, pu.y, '#38bdf8', 16, 180);
+const durMul = player.hero.id === 'pyro' && pu.type === 'fire' ? 1.5 : 1.0;
+if (pu.type === 'speed') { player.buffs.speed = 9; addFloatText(pu.x, pu.y, '⚡ SPEED BOOST!', '#fde047'); }
+else if (pu.type === 'shield') { player.buffs.shield = true; addFloatText(pu.x, pu.y, '🛡️ SHIELD!', '#38bdf8'); }
+else if (pu.type === 'fire') { player.buffs.fire = 12 * durMul; addFloatText(pu.x, pu.y, '🔥 FIRE POWER!', '#fb923c'); }
+else if (pu.type === 'wings') { player.buffs.wings = 12; addFloatText(pu.x, pu.y, '🪽 TRIPLE JUMP!', '#e0f2fe'); }
+else if (pu.type === 'health') {
+player.hp = Math.min(player.maxHp, player.hp + 2);
+addFloatText(pu.x, pu.y, '❤️ +2 HEALTH!', '#fb7185');
+} else if (pu.type === 'magnet') { player.buffs.magnet = 11; addFloatText(pu.x, pu.y, '🧲 COIN MAGNET!', '#c084fc'); }
+}
+}
+for (const e of enemies) {
+if (e.dead) continue;
+if (e.x + e.w < cameraX - 220 || e.x > cameraX + logicalW + 280) continue;
+if (e.hurtFlash > 0) e.hurtFlash -= dt;
+e.timer += dt;
+if (e.kind === 'flyer') {
+const distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+if (distToPlayer < 460) {
+const ang = Math.atan2((player.y - 10) - e.y, player.x - e.x);
+const spd = 115 * Math.min(1.4, 0.9 + biome.difficulty * 0.2);
+e.vx += (Math.cos(ang) * spd - e.vx) * 2.4 * dt;
+e.vy += (Math.sin(ang) * spd - e.vy) * 2.4 * dt;
+} else {
+e.vy = Math.sin(e.timer * 3.5) * 40;
+}
+e.x += e.vx * dt;
+e.y += e.vy * dt;
+} else {
+e.vy = Math.min(720, e.vy + GRAVITY * dt);
+if (e.kind === 'hopper' && e.onGround && e.timer > 1.55) {
+e.vy = -440;
+e.vx = (player.x > e.x ? 1 : -1) * 145;
+e.timer = 0;
+e.onGround = false;
+}
+if (e.kind === 'elite') {
+e.shootCd -= dt;
+if (e.shootCd <= 0 && Math.abs(player.x - e.x) < 420) {
+e.shootCd = 2.4;
+const dir = player.x > e.x ? 1 : -1;
+projectiles.push({
+fromPlayer: false, kind: 'orb',
+x: e.x + e.w / 2, y: e.y + 14, w: 12, h: 12,
+vx: dir * 260, vy: 0, gravity: 0, life: 2.5
+});
+}
+}
+e.x += e.vx * dt;
+if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+const ePrevBot = e.y + e.h;
+e.y += e.vy * dt;
+e.onGround = false;
+for (const p of platforms) {
+if (e.x + e.w > p.x && e.x < p.x + p.w && e.vy >= 0 && ePrevBot <= p.y + 16 && e.y + e.h >= p.y) {
+e.y = p.y - e.h;
+e.vy = 0;
+e.onGround = true;
+}
+}
+}
+if (rectsOverlap(player, e)) {
+const stomping = player.vy > 40 && (player.y + player.h - player.vy * dt) <= e.y + 18;
+if (stomping && !e.spiky) {
+player.vy = -390;
+player.jumpsUsed = 1;
+damageEnemy(e, 1, false);
+} else {
+damagePlayer(1, player.x < e.x ? -1 : 1);
+}
+}
+}
+enemies = enemies.filter(e => !e.dead);
+if (boss && boss.hp > 0) {
+if (boss.hurtFlash > 0) boss.hurtFlash -= dt;
+boss.stateTimer -= dt;
+boss.facing = player.x < boss.x ? -1 : 1;
+if (boss.stateTimer <= 0) {
+const patterns = ['charge', 'jump_slam', 'barrage'];
+boss.state = patterns[Math.floor(Math.random() * patterns.length)];
+boss.stateTimer = boss.state === 'charge' ? 1.8 : boss.state === 'jump_slam' ? 1.6 : 2.1;
+if (boss.state === 'jump_slam' && boss.onGround) {
+boss.vy = -560;
+boss.vx = boss.facing * 230;
+boss.onGround = false;
+} else if (boss.state === 'barrage') {
+boss.vx = 0;
+for (let i = -1; i <= 1; i++) {
+projectiles.push({
+fromPlayer: false, kind: 'orb',
+x: boss.x + boss.w / 2, y: boss.y + 32, w: 16, h: 16,
+vx: boss.facing * (250 + Math.abs(i) * 40), vy: i * 95 - 40, gravity: 160, life: 2.8
+});
+}
+}
+}
+if (boss.state === 'charge') boss.vx = boss.facing * (190 + biome.difficulty * 35);
+else if (boss.state === 'patrol') boss.vx = boss.facing * 110;
+boss.vy = Math.min(820, boss.vy + GRAVITY * dt);
+boss.x += boss.vx * dt;
+boss.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - boss.w, boss.x));
+boss.y += boss.vy * dt;
+if (boss.y + boss.h >= GROUND_Y) {
+if (!boss.onGround && boss.state === 'jump_slam') {
+triggerShake(9, 0.28);
+emitParticles(boss.x + boss.w / 2, GROUND_Y, boss.color, 18, 220);
+[-1, 1].forEach(dir => {
+projectiles.push({
+fromPlayer: false, kind: 'shockwave',
+x: boss.x + boss.w / 2, y: GROUND_Y - 18, w: 22, h: 18,
+vx: dir * 290, vy: 0, gravity: 0, life: 1.5
+});
+});
+}
+boss.y = GROUND_Y - boss.h;
+boss.vy = 0;
+boss.onGround = true;
+}
+if (rectsOverlap(player, boss)) {
+const stomping = player.vy > 50 && (player.y + player.h - player.vy * dt) <= boss.y + 24;
+if (stomping) {
+player.vy = -440;
+player.jumpsUsed = 1;
+damageBoss(1);
+} else {
+damagePlayer(1, player.x < boss.x ? -1 : 1);
+}
+}
+}
+for (const pr of projectiles) {
+pr.life -= dt;
+if (pr.gravity) pr.vy += pr.gravity * dt;
+pr.x += pr.vx * dt;
+pr.y += pr.vy * dt;
+if (pr.kind === 'fireball' && pr.y + pr.h >= GROUND_Y && pr.bounces > 0) {
+pr.y = GROUND_Y - pr.h;
+pr.vy = -240;
+pr.bounces--;
+emitParticles(pr.x, pr.y, '#fb923c', 4, 80);
+}
+if (pr.fromPlayer) {
+for (const e of enemies) {
+if (!e.dead && rectsOverlap(pr, e)) {
+damageEnemy(e, pr.damage || 1, true);
+if (!pr.pierce) { pr.life = 0; break; }
+}
+}
+if (pr.life > 0 && boss && boss.hp > 0 && rectsOverlap(pr, boss)) {
+damageBoss(pr.damage || 1);
+if (!pr.pierce) pr.life = 0;
+}
+} else if (rectsOverlap(pr, player)) {
+damagePlayer(1, pr.vx > 0 ? 1 : -1);
+pr.life = 0;
+}
+}
+projectiles = projectiles.filter(p => p.life > 0);
+for (const pt of particles) {
+pt.life -= dt;
+pt.x += pt.vx * dt;
+pt.y += pt.vy * dt;
+pt.vy += 320 * dt;
+}
+particles = particles.filter(p => p.life > 0);
+for (const ft of floatTexts) {
+ft.life -= dt;
+ft.y += ft.vy * dt;
+}
+floatTexts = floatTexts.filter(f => f.life > 0);
+for (const w of weatherParticles) {
+w.x += w.vx * dt;
+w.y += w.vy * dt;
+if (w.x < -20) w.x = logicalW + 20;
+if (w.x > logicalW + 20) w.x = -20;
+if (w.y > LOGICAL_H + 10) w.y = -10;
+if (w.y < -20) w.y = LOGICAL_H + 10;
+}
+getScale();
+let targetCamX = player.x - logicalW * 0.28 + player.facing * 55;
+if (gameMode === 'survival') {
+targetCamX = Math.max(0, Math.min(Math.max(0, 1200 - logicalW), player.x - logicalW * 0.5));
+} else {
+targetCamX = Math.max(0, targetCamX);
+if (stageBossSpawned && boss) {
+targetCamX = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - logicalW, targetCamX));
+}
+}
+cameraX += (targetCamX - cameraX) * Math.min(1, dt * 8.5);
+updateHUD();
+}
+// =========================================================
+// 10. HUD UPDATES
+// =========================================================
+function updateHUD() {
+if (!player) return;
+document.getElementById('hud-lives').textContent = `×${player.lives}`;
+document.getElementById('hud-coins').textContent = runCoins;
+document.getElementById('hud-score').textContent = runScore.toLocaleString();
+const stagePct = Math.min(100, Math.round((runMaxX / Math.max(1, stageBossX)) * 100));
+document.getElementById('hud-dist').textContent = gameMode === 'survival'
+? `W${survivalWave}`
+: `${stagePct}% (${Math.floor(runMaxX / 10)}m)`;
+document.getElementById('hud-stage-pill').textContent = gameMode === 'survival'
+? `🔥 Wave ${survivalWave} • ${BIOMES[currentBiomeIdx].name}`
+: `${BIOMES[currentBiomeIdx].icon} Stage ${currentStageIdx + 1}/30 • ${STAGES[currentStageIdx].title}`;
+const heartsEl = document.getElementById('hud-hearts');
+let heartsHtml = '';
+for (let i = 0; i < player.maxHp; i++) {
+const full = i < player.hp;
+heartsHtml += `<span class="heart-icon" style="color:${full ? '#ef4444' : '#475569'};filter:${full ? 'drop-shadow(0 0 4px #ef4444)' : 'none'}">❤</span>`;
+}
+if (heartsEl.innerHTML !== heartsHtml) heartsEl.innerHTML = heartsHtml;
+const fill = document.getElementById('hud-special-fill');
+const ratio = 1 - (player.specialCd / player.hero.specialCd);
+fill.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+fill.classList.toggle('ready', player.specialCd <= 0);
+const puBar = document.getElementById('powerup-bar');
+let puHtml = '';
+if (player.buffs.shield) puHtml += `<div class="pu-badge" style="border-color:#38bdf8;color:#bae6fd;">🛡️ Shield Active</div>`;
+if (player.buffs.speed > 0) puHtml += `<div class="pu-badge">⚡ Speed ${Math.ceil(player.buffs.speed)}s</div>`;
+if (player.buffs.fire > 0) puHtml += `<div class="pu-badge" style="border-color:#f97316;color:#fed7aa;">🔥 Fire ${Math.ceil(player.buffs.fire)}s</div>`;
+if (player.buffs.wings > 0) puHtml += `<div class="pu-badge" style="border-color:#e0f2fe;color:#f0f9ff;">🪽 Triple Jump ${Math.ceil(player.buffs.wings)}s</div>`;
+if (player.buffs.magnet > 0) puHtml += `<div class="pu-badge" style="border-color:#c084fc;color:#e9d5ff;">🧲 Magnet ${Math.ceil(player.buffs.magnet)}s</div>`;
+if (puBar.innerHTML !== puHtml) puBar.innerHTML = puHtml;
+}
+// =========================================================
+// 11. POLISHED CHARACTER GRAPHICS & WORLD RENDERER
+// =========================================================
+function drawDetailedHero(c, hero, opts) {
+const { crouching = false, onGround = true, animFrame = 0, attackTimer = 0, fireBuff = false, shieldBuff = false, stormTimer = 0, time = 0 } = opts;
+if (onGround) {
+c.fillStyle = 'rgba(0,0,0,0.26)';
+c.beginPath();
+c.ellipse(0, crouching ? 12 : 24, 15, 4, 0, 0, Math.PI * 2);
+c.fill();
+}
+if (shieldBuff) {
+c.strokeStyle = '#38bdf8';
+c.fillStyle = 'rgba(56, 189, 248, 0.2)';
+c.lineWidth = 2.5;
+c.beginPath(); c.arc(0, 0, 32, 0, Math.PI * 2); c.fill(); c.stroke();
+}
+if (stormTimer > 0) {
+c.strokeStyle = '#c084fc';
+c.lineWidth = 3.5;
+c.beginPath(); c.arc(0, 0, 42, time * 16, time * 16 + Math.PI * 1.45); c.stroke();
+}
+const legSwing = onGround ? Math.sin(animFrame) * 7.5 : 6;
+const armSwing = onGround ? -Math.sin(animFrame) * 6 : -8;
+const bob = onGround && !crouching ? Math.abs(Math.sin(animFrame)) * -2.5 : 0;
+const bodyH = crouching ? 13 : 20;
+const bodyY = crouching ? -2 : -2 + bob;
+const shirtCol = fireBuff ? '#f97316' : (hero.shirt || hero.color);
+const overallCol = fireBuff ? '#fff7ed' : (hero.overalls || '#2563eb');
+c.save();
+c.translate(-6, bodyY + 5);
+c.rotate((!onGround ? -0.8 : armSwing * 0.08));
+c.fillStyle = shirtCol;
+c.beginPath(); c.roundRect(-3, 0, 6, 11, 3); c.fill();
+c.fillStyle = '#ffffff';
+c.beginPath(); c.arc(0, 12, 3.8, 0, Math.PI * 2); c.fill();
+c.restore();
+c.save();
+c.translate(-4 - legSwing * 0.48, bodyY + bodyH - 2);
+c.fillStyle = overallCol;
+c.beginPath(); c.roundRect(-4, 0, 8, crouching ? 6 : 9, 3); c.fill();
+c.fillStyle = '#78350f';
+c.beginPath(); c.roundRect(-4, crouching ? 4 : 7, 11, 5, 2.5); c.fill();
+c.restore();
+c.save();
+c.translate(4 + legSwing * 0.48, bodyY + bodyH - 2);
+c.fillStyle = overallCol;
+c.beginPath(); c.roundRect(-4, 0, 8, crouching ? 6 : 9, 3); c.fill();
+c.fillStyle = '#92400e';
+c.beginPath(); c.roundRect(-3, crouching ? 4 : 7, 11, 5, 2.5); c.fill();
+c.restore();
+c.fillStyle = shirtCol;
+c.beginPath(); c.roundRect(-10, bodyY, 20, bodyH, 6); c.fill();
+c.fillStyle = overallCol;
+c.beginPath(); c.roundRect(-9, bodyY + Math.floor(bodyH * 0.35), 18, Math.ceil(bodyH * 0.65), 5); c.fill();
+c.fillRect(-7, bodyY + 1, 4, Math.floor(bodyH * 0.45));
+c.fillRect(3, bodyY + 1, 4, Math.floor(bodyH * 0.45));
+c.fillStyle = '#fbbf24';
+c.beginPath();
+c.arc(-5, bodyY + Math.floor(bodyH * 0.44), 1.8, 0, Math.PI * 2);
+c.arc(5, bodyY + Math.floor(bodyH * 0.44), 1.8, 0, Math.PI * 2);
+c.fill();
+c.strokeStyle = '#0f172a'; c.lineWidth = 1.3;
+c.beginPath(); c.roundRect(-10, bodyY, 20, bodyH, 6); c.stroke();
+const headY = bodyY - 10;
+if (hero.style === 'ponytail_cap') {
+c.fillStyle = hero.hair;
+c.beginPath();
+c.ellipse(-12, headY + 2 + Math.sin(time * 10) * 1.5, 6, 9, 0.35, 0, Math.PI * 2);
+c.fill();
+}
+c.fillStyle = hero.skin;
+c.beginPath(); c.arc(1, headY, 11.5, 0, Math.PI * 2); c.fill();
+c.strokeStyle = '#7c2d12'; c.lineWidth = 1.2; c.stroke();
+c.fillStyle = hero.skin;
+c.beginPath(); c.arc(-9, headY + 1, 3.2, 0, Math.PI * 2); c.fill();
+c.fillStyle = hero.hair || '#5c2d0c';
+c.fillRect(-10, headY - 5, 5, 6);
+c.fillStyle = '#f5b895';
+c.beginPath(); c.arc(11.5, headY + 1, 3.2, 0, Math.PI * 2); c.fill();
+c.fillStyle = '#ffffff';
+c.beginPath(); c.ellipse(5.5, headY - 2, 3, 4, 0, 0, Math.PI * 2); c.fill();
+c.fillStyle = hero.style === 'visor_hood' ? '#0284c7' : '#0f172a';
+c.beginPath(); c.arc(6.3, headY - 1.5, 2, 0, Math.PI * 2); c.fill();
+c.fillStyle = '#ffffff';
+c.fillRect(6.5, headY - 3.5, 1.4, 1.4);
+c.fillStyle = hero.hair || '#5c2d0c';
+c.fillRect(3, headY - 7, 6, 1.8);
+if (hero.style === 'cap_mustache') {
+c.fillStyle = '#451a03';
+c.beginPath();
+c.ellipse(7.5, headY + 4.5, 5.5, 2.3, 0, 0, Math.PI * 2);
+c.fill();
+} else {
+c.strokeStyle = '#7c2d12';
+c.lineWidth = 1.6;
+c.beginPath();
+c.arc(6, headY + 3.2, 3.5, 0.2, 1.35);
+c.stroke();
+}
+if (hero.style === 'cap_mustache' || hero.style === 'ponytail_cap') {
+c.fillStyle = hero.cap;
+c.beginPath();
+c.arc(0, headY - 3, 12.2, Math.PI * 0.96, Math.PI * 2.04);
+c.fill();
+c.fillRect(2, headY - 6.5, 14, 3.6);
+c.fillStyle = '#ffffff';
+c.beginPath(); c.arc(5, headY - 10, 3.6, 0, Math.PI * 2); c.fill();
+c.fillStyle = hero.cap;
+c.font = '900 5.5px system-ui';
+c.textAlign = 'center';
+c.fillText(hero.name[0], 5, headY - 8);
+} else if (hero.style === 'spiky_bandana') {
+c.fillStyle = hero.hair;
+c.beginPath();
+c.moveTo(-11, headY - 4); c.lineTo(-14, headY - 15); c.lineTo(-4, headY - 11);
+c.lineTo(1, headY - 20); c.lineTo(6, headY - 11); c.lineTo(14, headY - 15); c.lineTo(11, headY - 4);
+c.closePath(); c.fill();
+c.fillStyle = '#fbbf24';
+c.fillRect(-11, headY - 8, 22, 3.5);
+} else {
+c.fillStyle = hero.cap;
+c.beginPath(); c.arc(0, headY - 3, 12.2, Math.PI * 0.95, Math.PI * 2.05); c.fill();
+c.fillStyle = '#38bdf8';
+c.beginPath(); c.roundRect(1, headY - 6, 13, 4.5, 2); c.fill();
+}
+c.save();
+c.translate(5, bodyY + 5);
+const frontRot = !onGround ? -2.35 : -armSwing * 0.08;
+c.rotate(frontRot);
+c.fillStyle = shirtCol;
+c.beginPath(); c.roundRect(-3, 0, 6.5, 11, 3); c.fill();
+c.fillStyle = '#ffffff';
+c.beginPath(); c.arc(0.5, 12, 4, 0, Math.PI * 2); c.fill();
+c.strokeStyle = '#94a3b8'; c.lineWidth = 0.8; c.stroke();
+c.restore();
+if (attackTimer > 0) {
+c.strokeStyle = fireBuff ? '#fb923c' : '#fde047';
+c.lineWidth = 5.5;
+c.lineCap = 'round';
+c.beginPath(); c.arc(12, bodyY + 6, 32, -0.9, 0.9); c.stroke();
+c.strokeStyle = '#ffffff';
+c.lineWidth = 2.2;
+c.beginPath(); c.arc(12, bodyY + 6, 28, -0.75, 0.75); c.stroke();
+}
+}
+function renderAvatarThumbnail(targetCanvas, hero) {
+const tctx = targetCanvas.getContext('2d');
+const w = targetCanvas.width;
+const h = targetCanvas.height;
+tctx.clearRect(0, 0, w, h);
+tctx.save();
+tctx.translate(w / 2, h * 0.58);
+tctx.scale(w / 62, h / 62);
+drawDetailedHero(tctx, hero, { crouching: false, onGround: true, animFrame: 0.4, time: 0.5 });
+tctx.restore();
+}
+function drawPlayer(p) {
+if (p.invuln > 0 && Math.floor(p.invuln * 16) % 2 === 0) return;
+ctx.save();
+ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+ctx.scale(p.facing, 1);
+drawDetailedHero(ctx, p.hero, {
+crouching: p.crouching,
+onGround: p.onGround,
+animFrame: p.animFrame,
+attackTimer: p.attackTimer,
+fireBuff: p.buffs.fire > 0,
+shieldBuff: p.buffs.shield,
+stormTimer: p.stormTimer,
+time: worldTime
+});
+ctx.restore();
+}
+function render() {
+const scale = getScale();
+ctx.save();
+ctx.scale(scale, scale);
+const biome = BIOMES[currentBiomeIdx];
+const cam = gameState === 'MENU' ? (worldTime * 54) % 2400 : cameraX;
+let sx = 0, sy = 0;
+if (shakeTime > 0) {
+sx = (Math.random() - 0.5) * shakeMag * 2;
+sy = (Math.random() - 0.5) * shakeMag * 2;
+}
+ctx.translate(sx, sy);
+const skyGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+skyGrad.addColorStop(0, biome.skyTop);
+skyGrad.addColorStop(1, biome.skyBot);
+ctx.fillStyle = skyGrad;
+ctx.fillRect(-20, -20, logicalW + 40, LOGICAL_H + 40);
+drawSkyDetails(biome, cam);
+drawParallaxLayer(biome, cam * 0.2, biome.hillFar, 355, 85, 220, biome.id === 'desert' ? 'dunes' : biome.id === 'lava' ? 'volcano' : biome.id === 'dark' ? 'castle' : 'hills');
+drawParallaxLayer(biome, cam * 0.45, biome.hillNear, 405, 55, 165, biome.id === 'desert' ? 'dunes' : 'hills');
+if (gameState === 'MENU') {
+drawMenuShowcase(biome, cam);
+ctx.restore();
+return;
+}
+ctx.save();
+ctx.translate(-cam, 0);
+for (const d of decor) {
+if (d.x < cam - 120 || d.x > cam + logicalW + 120) continue;
+drawDecor(d, biome);
+}
+for (const p of platforms) {
+if (p.x + p.w < cam - 60 || p.x > cam + logicalW + 60) continue;
+drawPlatform(p, biome);
+}
+for (const h of hazards) {
+if (h.x + h.w < cam - 60 || h.x > cam + logicalW + 60) continue;
+drawHazard(h);
+}
+for (const cp of checkpoints) {
+if (cp.x < cam - 60 || cp.x > cam + logicalW + 60) continue;
+drawCheckpoint(cp);
+}
+for (const c of coins) {
+if (c.collected || c.x < cam - 40 || c.x > cam + logicalW + 40) continue;
+drawCoin(c);
+}
+for (const pu of powerups) {
+if (pu.collected || pu.x < cam - 40 || pu.x > cam + logicalW + 40) continue;
+drawPowerup(pu);
+}
+for (const e of enemies) {
+if (e.x + e.w < cam - 60 || e.x > cam + logicalW + 60) continue;
+drawEnemy(e);
+}
+if (boss && boss.hp > 0) drawBoss(boss);
+if (player) drawPlayer(player);
+for (const pr of projectiles) drawProjectile(pr);
+for (const pt of particles) {
+ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+ctx.fillStyle = pt.color;
+ctx.beginPath();
+ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.globalAlpha = 1;
+ctx.textAlign = 'center';
+ctx.font = '800 15px system-ui, sans-serif';
+for (const ft of floatTexts) {
+ctx.globalAlpha = Math.max(0, ft.life);
+ctx.fillStyle = '#000';
+ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+ctx.fillStyle = ft.color;
+ctx.fillText(ft.text, ft.x, ft.y);
+}
+ctx.globalAlpha = 1;
+ctx.restore();
+drawWeather(biome);
+ctx.restore();
+}
+function drawSkyDetails(biome, cam) {
+if (biome.id === 'dark' || biome.id === 'frozen') {
+ctx.fillStyle = '#fff';
+for (let i = 0; i < 36; i++) {
+const sx = ((i * 173) - cam * 0.05) % (logicalW + 40);
+const rx = sx < 0 ? sx + logicalW + 40 : sx;
+const sy = 24 + (i * 47) % 200;
+ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(worldTime * 2 + i));
+ctx.fillRect(rx, sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+}
+ctx.globalAlpha = 1;
+if (biome.id === 'dark') {
+ctx.fillStyle = 'rgba(224, 231, 255, 0.16)';
+ctx.beginPath(); ctx.arc(logicalW - 120, 90, 52, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#e0e7ff';
+ctx.beginPath(); ctx.arc(logicalW - 120, 90, 34, 0, Math.PI * 2); ctx.fill();
+} else {
+const aur = ctx.createLinearGradient(0, 40, logicalW, 120);
+aur.addColorStop(0, 'rgba(52, 211, 153, 0)');
+aur.addColorStop(0.5, 'rgba(52, 211, 153, 0.22)');
+aur.addColorStop(1, 'rgba(167, 139, 250, 0)');
+ctx.fillStyle = aur;
+ctx.beginPath();
+ctx.moveTo(0, 90);
+for (let x = 0; x <= logicalW; x += 60) ctx.lineTo(x, 75 + Math.sin(x * 0.01 + worldTime) * 22);
+ctx.lineTo(logicalW, 145); ctx.lineTo(0, 145); ctx.fill();
+}
+} else if (biome.id === 'green' || biome.id === 'desert') {
+const sunCol = biome.id === 'desert' ? '#fef08a' : '#fde047';
+ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+ctx.beginPath(); ctx.arc(logicalW - 110, 82, 54, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = sunCol;
+ctx.beginPath(); ctx.arc(logicalW - 110, 82, 32, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = biome.id === 'desert' ? 'rgba(255, 237, 213, 0.55)' : 'rgba(255, 255, 255, 0.85)';
+for (let i = 0; i < 6; i++) {
+let cx = ((i * 240) - cam * 0.12 - worldTime * 8) % (logicalW + 220);
+if (cx < -110) cx += logicalW + 220;
+const cy = 55 + (i % 3) * 38;
+ctx.beginPath();
+ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+ctx.arc(cx + 22, cy - 8, 26, 0, Math.PI * 2);
+ctx.arc(cx + 46, cy, 20, 0, Math.PI * 2);
+ctx.fill();
+}
+}
+}
+function drawParallaxLayer(biome, offset, color, baseY, amp, step, style) {
+ctx.fillStyle = color;
+ctx.beginPath();
+ctx.moveTo(-20, LOGICAL_H);
+const startIdx = Math.floor(offset / step) - 1;
+const count = Math.ceil(logicalW / step) + 4;
+for (let i = 0; i <= count; i++) {
+const idx = startIdx + i;
+const x = idx * step - offset;
+if (style === 'volcano') {
+const peak = (Math.abs(idx) % 2 === 0) ? amp * 1.4 : amp * 0.5;
+ctx.lineTo(x, baseY);
+ctx.lineTo(x + step * 0.42, baseY - peak);
+ctx.lineTo(x + step * 0.58, baseY - peak);
+ctx.lineTo(x + step, baseY);
+} else if (style === 'castle') {
+const h = 45 + (Math.abs(idx * 37) % 60);
+ctx.lineTo(x, baseY - h);
+ctx.lineTo(x + step * 0.25, baseY - h);
+ctx.lineTo(x + step * 0.25, baseY - h - 22);
+ctx.lineTo(x + step * 0.45, baseY - h - 22);
+ctx.lineTo(x + step * 0.45, baseY - h);
+ctx.lineTo(x + step, baseY - h);
+} else {
+ctx.lineTo(x, baseY - Math.abs(Math.sin(idx * 1.3)) * amp);
+}
+}
+ctx.lineTo(logicalW + 40, LOGICAL_H);
+ctx.closePath();
+ctx.fill();
+}
+function drawMenuShowcase(biome, cam) {
+ctx.fillStyle = biome.groundBody;
+ctx.fillRect(0, GROUND_Y, logicalW, 120);
+ctx.fillStyle = biome.groundTop;
+ctx.fillRect(0, GROUND_Y, logicalW, 16);
+for (let i = 0; i < 12; i++) {
+let tx = ((i * 140) - (cam * 1.4)) % (logicalW + 180);
+if (tx < -90) tx += logicalW + 180;
+ctx.fillStyle = biome.groundAccent;
+ctx.fillRect(tx, GROUND_Y + 26, 48, 22);
+}
+const hero = getSelectedHero();
+ctx.save();
+ctx.translate(logicalW * 0.16, GROUND_Y - 26);
+ctx.scale(1.15, 1.15);
+drawDetailedHero(ctx, hero, { crouching: false, onGround: true, animFrame: worldTime * 11, time: worldTime });
+ctx.restore();
+}
+function drawDecor(d, biome) {
+if (d.kind === 'tree') {
+ctx.fillStyle = '#78350f';
+ctx.fillRect(d.x - 8, d.y - 54, 16, 54);
+ctx.fillStyle = '#15803d';
+ctx.beginPath(); ctx.arc(d.x, d.y - 68, 28, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#22c55e';
+ctx.beginPath(); ctx.arc(d.x - 10, d.y - 74, 18, 0, Math.PI * 2); ctx.fill();
+} else if (d.kind === 'pine') {
+ctx.fillStyle = '#78350f';
+ctx.fillRect(d.x - 6, d.y - 30, 12, 30);
+ctx.fillStyle = '#0f766e';
+for (let i = 0; i < 3; i++) {
+ctx.beginPath();
+ctx.moveTo(d.x, d.y - 88 + i * 20);
+ctx.lineTo(d.x - 24 - i * 4, d.y - 46 + i * 16);
+ctx.lineTo(d.x + 24 + i * 4, d.y - 46 + i * 16);
+ctx.fill();
+}
+ctx.fillStyle = '#e0f2fe';
+ctx.beginPath();
+ctx.moveTo(d.x, d.y - 88); ctx.lineTo(d.x - 10, d.y - 70); ctx.lineTo(d.x + 10, d.y - 70); ctx.fill();
+} else if (d.kind === 'pyramid_small') {
+ctx.fillStyle = '#d97706';
+ctx.beginPath(); ctx.moveTo(d.x, d.y - 72); ctx.lineTo(d.x - 46, d.y); ctx.lineTo(d.x + 46, d.y); ctx.fill();
+ctx.fillStyle = '#b45309';
+ctx.beginPath(); ctx.moveTo(d.x, d.y - 72); ctx.lineTo(d.x + 12, d.y); ctx.lineTo(d.x + 46, d.y); ctx.fill();
+} else if (d.kind === 'crystal') {
+ctx.fillStyle = '#fb923c';
+ctx.beginPath(); ctx.moveTo(d.x, d.y - 46); ctx.lineTo(d.x - 14, d.y); ctx.lineTo(d.x + 14, d.y); ctx.fill();
+} else if (d.kind === 'torch') {
+ctx.fillStyle = '#475569';
+ctx.fillRect(d.x - 4, d.y - 48, 8, 48);
+const flk = Math.sin(worldTime * 14 + d.x) * 3;
+ctx.fillStyle = '#f97316';
+ctx.beginPath(); ctx.arc(d.x, d.y - 54, 10 + flk * 0.3, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fde047';
+ctx.beginPath(); ctx.arc(d.x, d.y - 54, 5, 0, Math.PI * 2); ctx.fill();
+} else if (d.kind === 'sign') {
+ctx.fillStyle = '#78350f';
+ctx.fillRect(d.x - 3, d.y - 44, 6, 44);
+ctx.fillStyle = '#b45309';
+ctx.fillRect(d.x - 34, d.y - 56, 68, 22);
+ctx.strokeStyle = '#fde68a';
+ctx.lineWidth = 1.5;
+ctx.strokeRect(d.x - 34, d.y - 56, 68, 22);
+} else if (d.kind === 'castle') {
+ctx.fillStyle = '#94a3b8';
+ctx.fillRect(d.x - 65, d.y - 125, 130, 125);
+ctx.fillStyle = '#cbd5e1';
+ctx.fillRect(d.x - 42, d.y - 175, 84, 52);
+ctx.fillStyle = '#64748b';
+for (let i = 0; i < 5; i++) ctx.fillRect(d.x - 65 + i * 28, d.y - 139, 18, 14);
+for (let i = 0; i < 3; i++) ctx.fillRect(d.x - 42 + i * 32, d.y - 189, 20, 14);
+ctx.fillStyle = '#0f172a';
+ctx.beginPath();
+ctx.arc(d.x, d.y - 38, 22, Math.PI, Math.PI * 2);
+ctx.lineTo(d.x + 22, d.y);
+ctx.lineTo(d.x - 22, d.y);
+ctx.fill();
+ctx.fillStyle = '#fbbf24';
+ctx.fillRect(d.x - 2, d.y - 224, 4, 36);
+ctx.fillStyle = '#ef4444';
+ctx.beginPath();
+ctx.moveTo(d.x + 2, d.y - 224);
+ctx.lineTo(d.x + 28, d.y - 214);
+ctx.lineTo(d.x + 2, d.y - 202);
+ctx.fill();
+}
+}
+function drawPlatform(p, biome) {
+if (p.type === 'qblock' || p.type === 'brick') {
+const by = p.y - (p.bump || 0);
+if (p.type === 'qblock') {
+ctx.fillStyle = p.used ? '#78716c' : '#f59e0b';
+ctx.beginPath(); ctx.roundRect(p.x, by, p.w, p.h, 5); ctx.fill();
+ctx.strokeStyle = p.used ? '#44403c' : '#92400e';
+ctx.lineWidth = 2.5;
+ctx.stroke();
+ctx.fillStyle = p.used ? '#44403c' : '#fef08a';
+ctx.fillRect(p.x + 4, by + 4, 3, 3);
+ctx.fillRect(p.x + p.w - 7, by + 4, 3, 3);
+ctx.fillRect(p.x + 4, by + p.h - 7, 3, 3);
+ctx.fillRect(p.x + p.w - 7, by + p.h - 7, 3, 3);
+if (!p.used) {
+ctx.fillStyle = '#ffffff';
+ctx.font = '900 22px system-ui';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('?', p.x + p.w / 2, by + p.h / 2 + 1);
+}
+} else {
+ctx.fillStyle = '#c2410c';
+ctx.fillRect(p.x, by, p.w, p.h);
+ctx.strokeStyle = '#431407';
+ctx.lineWidth = 2;
+ctx.strokeRect(p.x, by, p.w, p.h);
+ctx.beginPath();
+ctx.moveTo(p.x, by + p.h / 2); ctx.lineTo(p.x + p.w, by + p.h / 2);
+ctx.moveTo(p.x + p.w / 2, by); ctx.lineTo(p.x + p.w / 2, by + p.h / 2);
+ctx.moveTo(p.x + p.w * 0.25, by + p.h / 2); ctx.lineTo(p.x + p.w * 0.25, by + p.h);
+ctx.stroke();
+}
+return;
+}
+if (p.type === 'pipe') {
+const grad = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+grad.addColorStop(0, '#15803d'); grad.addColorStop(0.35, '#4ade80'); grad.addColorStop(1, '#14532d');
+ctx.fillStyle = grad;
+ctx.fillRect(p.x + 4, p.y + 14, p.w - 8, p.h - 14);
+ctx.fillRect(p.x, p.y, p.w, 16);
+ctx.strokeStyle = '#052e16'; ctx.lineWidth = 2;
+ctx.strokeRect(p.x, p.y, p.w, 16);
+ctx.strokeRect(p.x + 4, p.y + 16, p.w - 8, p.h - 16);
+return;
+}
+if (p.type === 'ground') {
+ctx.fillStyle = biome.groundBody;
+ctx.fillRect(p.x, p.y, p.w, p.h);
+ctx.fillStyle = biome.groundAccent;
+for (let bx = p.x + 6; bx < p.x + p.w - 22; bx += 36) {
+ctx.fillRect(bx, p.y + 24, 24, 14);
+ctx.fillRect(bx + 14, p.y + 46, 24, 14);
+}
+ctx.fillStyle = biome.groundTop;
+ctx.fillRect(p.x, p.y, p.w, 14);
+for (let gx = p.x; gx < p.x + p.w - 10; gx += 20) {
+ctx.beginPath(); ctx.arc(gx + 10, p.y + 14, 6, 0, Math.PI); ctx.fill();
+}
+} else {
+if (p.posts && p.y < GROUND_Y - 12) {
+ctx.fillStyle = 'rgba(92, 45, 12, 0.72)';
+ctx.fillRect(p.x + 12, p.y + p.h - 2, 8, GROUND_Y - (p.y + p.h) + 4);
+ctx.fillRect(p.x + p.w - 20, p.y + p.h - 2, 8, GROUND_Y - (p.y + p.h) + 4);
+}
+const wGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+wGrad.addColorStop(0, '#d97706');
+wGrad.addColorStop(0.5, '#b45309');
+wGrad.addColorStop(1, '#78350f');
+ctx.fillStyle = wGrad;
+ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 5); ctx.fill();
+ctx.strokeStyle = '#451a03';
+ctx.lineWidth = 2;
+ctx.stroke();
+ctx.strokeStyle = 'rgba(69, 26, 3, 0.55)';
+ctx.lineWidth = 1.2;
+ctx.beginPath();
+ctx.moveTo(p.x + 4, p.y + p.h * 0.52);
+ctx.lineTo(p.x + p.w - 4, p.y + p.h * 0.52);
+for (let sx = p.x + 28; sx < p.x + p.w - 14; sx += 28) {
+ctx.moveTo(sx, p.y + 2);
+ctx.lineTo(sx, p.y + p.h - 2);
+}
+ctx.stroke();
+ctx.fillStyle = '#fde68a';
+ctx.fillRect(p.x + 6, p.y + 4, 3, 3);
+ctx.fillRect(p.x + p.w - 9, p.y + 4, 3, 3);
+if (p.type === 'moving') {
+ctx.fillStyle = '#38bdf8';
+ctx.fillRect(p.x + p.w / 2 - 14, p.y + p.h - 6, 28, 3);
+}
+}
+}
+function drawHazard(h) {
+if (h.type === 'spring') {
+const lift = (h.bounceAnim || 0) * 8;
+ctx.fillStyle = '#fde68a';
+ctx.fillRect(h.x + 12, h.y + 6 - lift, 16, 12 + lift);
+ctx.fillStyle = '#ec4899';
+ctx.beginPath();
+ctx.ellipse(h.x + h.w / 2, h.y + 7 - lift, h.w / 2, 10, 0, Math.PI, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(h.x + 12, h.y + 3 - lift, 3, 0, Math.PI * 2);
+ctx.arc(h.x + 28, h.y + 3 - lift, 3, 0, Math.PI * 2);
+ctx.fill();
+} else if (h.type === 'boulder') {
+ctx.save();
+ctx.translate(h.x + h.w / 2, h.y + h.h / 2);
+ctx.rotate(h.rot);
+ctx.fillStyle = '#64748b';
+ctx.beginPath(); ctx.arc(0, 0, h.w / 2, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5; ctx.stroke();
+ctx.fillStyle = '#94a3b8';
+ctx.beginPath(); ctx.arc(-5, -5, 5, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#334155';
+ctx.fillRect(-8, 4, 10, 3);
+ctx.restore();
+} else if (h.type === 'crate') {
+ctx.fillStyle = '#b45309';
+ctx.fillRect(h.x, h.y, h.w, h.h);
+ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2.5;
+ctx.strokeRect(h.x, h.y, h.w, h.h);
+ctx.beginPath();
+ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + h.w, h.y + h.h);
+ctx.moveTo(h.x + h.w, h.y); ctx.lineTo(h.x, h.y + h.h);
+ctx.stroke();
+} else if (h.type === 'overhead_saw') {
+const cx = h.x + h.w / 2;
+const cy = h.y + h.h / 2;
+ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, cy); ctx.stroke();
+ctx.save();
+ctx.translate(cx, cy);
+ctx.rotate(worldTime * 8);
+ctx.fillStyle = '#cbd5e1';
+for (let i = 0; i < 8; i++) {
+ctx.rotate(Math.PI / 4);
+ctx.beginPath(); ctx.moveTo(12, -5); ctx.lineTo(24, 0); ctx.lineTo(12, 5); ctx.fill();
+}
+ctx.fillStyle = '#ef4444';
+ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+} else if (h.type === 'overhead_beam') {
+ctx.fillStyle = '#334155';
+ctx.fillRect(h.x + 8, 0, 6, h.y);
+ctx.fillRect(h.x + h.w - 14, 0, 6, h.y);
+ctx.fillStyle = '#475569';
+ctx.beginPath(); ctx.roundRect(h.x, h.y, h.w, h.h - 8, 6); ctx.fill();
+ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
+ctx.fillStyle = '#f87171';
+for (let i = 0; i < 4; i++) {
+const sx = h.x + 5 + i * 13;
+ctx.beginPath();
+ctx.moveTo(sx, h.y + h.h - 8);
+ctx.lineTo(sx + 6, h.y + h.h);
+ctx.lineTo(sx + 12, h.y + h.h - 8);
+ctx.fill();
+}
+ctx.fillStyle = '#fde047';
+ctx.font = '800 10px system-ui';
+ctx.textAlign = 'center';
+ctx.fillText('▼ SLIDE', h.x + h.w / 2, h.y + 18);
+} else if (h.type === 'cactus') {
+ctx.fillStyle = '#15803d';
+ctx.beginPath();
+ctx.roundRect(h.x + 6, h.y, 16, h.h, 8);
+ctx.roundRect(h.x, h.y + 14, 10, 14, 5);
+ctx.roundRect(h.x + 18, h.y + 10, 10, 14, 5);
+ctx.fill();
+ctx.fillStyle = '#fde047';
+for (let i = 6; i < h.h - 4; i += 10) ctx.fillRect(h.x + 13, h.y + i, 2, 2);
+} else if (h.type === 'icicle' || h.type === 'darkspike') {
+ctx.fillStyle = h.type === 'icicle' ? '#7dd3fc' : '#a855f7';
+for (let i = 0; i < 3; i++) {
+const sx = h.x + i * (h.w / 3);
+ctx.beginPath();
+ctx.moveTo(sx, h.y + h.h); ctx.lineTo(sx + h.w / 6, h.y); ctx.lineTo(sx + h.w / 3, h.y + h.h);
+ctx.fill();
+}
+} else if (h.type === 'firetrap') {
+ctx.fillStyle = '#44403c';
+ctx.fillRect(h.x, h.y, h.w, h.h);
+if (h.active) {
+const fl = 44 + Math.sin(worldTime * 22) * 10;
+const g = ctx.createLinearGradient(0, h.y - fl, 0, h.y);
+g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#dc2626');
+ctx.fillStyle = g;
+ctx.beginPath();
+ctx.moveTo(h.x + 4, h.y);
+ctx.quadraticCurveTo(h.x + h.w / 2, h.y - fl * 1.3, h.x + h.w - 4, h.y);
+ctx.fill();
+}
+} else if (h.type === 'lava_pool') {
+ctx.fillStyle = '#ea580c';
+ctx.fillRect(h.x, h.y, h.w, h.h);
+ctx.fillStyle = '#fde047';
+for (let lx = h.x + 8; lx < h.x + h.w - 12; lx += 28) {
+const by = h.y + Math.sin(worldTime * 4 + lx) * 3;
+ctx.beginPath(); ctx.arc(lx, by + 4, 6, 0, Math.PI * 2); ctx.fill();
+}
+}
+}
+function drawCheckpoint(cp) {
+ctx.fillStyle = '#e2e8f0';
+ctx.fillRect(cp.x - 3, cp.y - 68, 6, 68);
+ctx.fillStyle = cp.activated ? '#10b981' : '#64748b';
+ctx.beginPath();
+ctx.moveTo(cp.x + 3, cp.y - 66);
+ctx.lineTo(cp.x + 36, cp.y - 54 + (cp.activated ? Math.sin(worldTime * 8) * 3 : 0));
+ctx.lineTo(cp.x + 3, cp.y - 40);
+ctx.fill();
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath(); ctx.arc(cp.x, cp.y - 70, 5, 0, Math.PI * 2); ctx.fill();
+}
+function drawCoin(c) {
+const spin = Math.abs(Math.cos(c.bob));
+const y = c.y + Math.sin(c.bob) * 4;
+ctx.save();
+ctx.translate(c.x, y);
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath(); ctx.ellipse(0, 0, Math.max(3, c.r * spin), c.r, 0, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.5; ctx.stroke();
+if (spin > 0.4) { ctx.fillStyle = '#fef08a'; ctx.fillRect(-1.5, -5, 3, 10); }
+ctx.restore();
+}
+function drawPowerup(pu) {
+const y = pu.y + Math.sin(pu.bob) * 5;
+const colors = { speed: '#eab308', shield: '#0ea5e9', fire: '#f97316', wings: '#e0f2fe', health: '#ef4444', magnet: '#a855f7' };
+const icons = { speed: '⚡', shield: '🛡', fire: '🔥', wings: '🪽', health: '❤', magnet: '🧲' };
+ctx.save();
+ctx.translate(pu.x, y);
+ctx.fillStyle = colors[pu.type] || '#fbbf24';
+ctx.globalAlpha = 0.25 + 0.15 * Math.sin(worldTime * 6);
+ctx.beginPath(); ctx.arc(0, 0, pu.r + 7, 0, Math.PI * 2); ctx.fill();
+ctx.globalAlpha = 1;
+ctx.fillStyle = '#0f172a';
+ctx.beginPath(); ctx.arc(0, 0, pu.r, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = colors[pu.type]; ctx.lineWidth = 2.5; ctx.stroke();
+ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ctx.fillText(icons[pu.type], 0, 1);
+ctx.restore();
+}
+function drawEnemy(e) {
+ctx.save();
+ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
+if (e.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+if (e.kind === 'shroom') {
+ctx.fillStyle = '#fde68a';
+ctx.beginPath(); ctx.roundRect(-10, -2, 20, 16, 5); ctx.fill();
+ctx.fillStyle = '#e11d48';
+ctx.beginPath(); ctx.arc(0, -2, 16, Math.PI, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.beginPath(); ctx.arc(-6, -10, 3.5, 0, Math.PI * 2); ctx.arc(6, -8, 3, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#0f172a';
+ctx.fillRect(-5, 2, 3, 4); ctx.fillRect(2, 2, 3, 4);
+} else if (e.kind === 'flyer') {
+const flap = Math.sin(worldTime * 18) * 9;
+ctx.fillStyle = '#6d28d9';
+ctx.beginPath();
+ctx.moveTo(0, 0); ctx.lineTo(-22, -8 + flap); ctx.lineTo(-14, 8);
+ctx.moveTo(0, 0); ctx.lineTo(22, -8 + flap); ctx.lineTo(14, 8);
+ctx.fill();
+ctx.fillStyle = '#4c1d95';
+ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fde047';
+ctx.fillRect(-5, -3, 3, 3); ctx.fillRect(2, -3, 3, 3);
+} else if (e.kind === 'spiky') {
+ctx.fillStyle = '#991b1b';
+ctx.beginPath(); ctx.arc(0, 4, 15, Math.PI, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#f8fafc';
+for (let i = -1; i <= 1; i++) {
+ctx.beginPath(); ctx.moveTo(i * 9 - 4, -8); ctx.lineTo(i * 9, -18); ctx.lineTo(i * 9 + 4, -8); ctx.fill();
+}
+ctx.fillStyle = '#fde047';
+ctx.fillRect(-6, -2, 3, 3); ctx.fillRect(3, -2, 3, 3);
+} else if (e.kind === 'hopper') {
+const stretch = e.onGround ? 1 : 1.18;
+ctx.scale(1 / stretch, stretch);
+ctx.fillStyle = '#10b981';
+ctx.beginPath(); ctx.roundRect(-14, -14, 28, 28, 10); ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.beginPath(); ctx.arc(-5, -3, 4, 0, Math.PI * 2); ctx.arc(5, -3, 4, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#0f172a';
+ctx.fillRect(-5, -4, 2, 3); ctx.fillRect(5, -4, 2, 3);
+} else {
+ctx.fillStyle = '#334155';
+ctx.beginPath(); ctx.roundRect(-16, -20, 32, 40, 6); ctx.fill();
+ctx.fillStyle = '#ef4444'; ctx.fillRect(-10, -12, 20, 5);
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-18, -30); ctx.lineTo(-6, -20); ctx.fill();
+ctx.beginPath(); ctx.moveTo(14, -20); ctx.lineTo(18, -30); ctx.lineTo(6, -20); ctx.fill();
+}
+ctx.restore();
+}
+function drawBoss(b) {
+ctx.save();
+ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+if (b.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+ctx.fillStyle = b.color;
+ctx.globalAlpha = 0.22;
+ctx.beginPath(); ctx.arc(0, 0, 56 + Math.sin(worldTime * 8) * 4, 0, Math.PI * 2); ctx.fill();
+ctx.globalAlpha = 1;
+ctx.fillStyle = b.color;
+ctx.beginPath(); ctx.roundRect(-b.w / 2, -b.h / 2 + 12, b.w, b.h - 12, 18); ctx.fill();
+ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath();
+ctx.moveTo(-26, -b.h / 2 + 14); ctx.lineTo(-22, -b.h / 2 - 12); ctx.lineTo(-8, -b.h / 2 + 2);
+ctx.lineTo(0, -b.h / 2 - 16); ctx.lineTo(8, -b.h / 2 + 2); ctx.lineTo(22, -b.h / 2 - 12); ctx.lineTo(26, -b.h / 2 + 14);
+ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.fillRect(-18 + b.facing * 5, -10, 12, 9);
+ctx.fillRect(6 + b.facing * 5, -10, 12, 9);
+ctx.fillStyle = '#dc2626';
+ctx.fillRect(-14 + b.facing * 7, -8, 5, 5);
+ctx.fillRect(10 + b.facing * 7, -8, 5, 5);
+ctx.restore();
+}
+function drawProjectile(pr) {
+ctx.save();
+if (pr.kind === 'fireball') {
+ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(pr.x + 7, pr.y + 7, 8, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(pr.x + 7, pr.y + 7, 4, 0, Math.PI * 2); ctx.fill();
+} else if (pr.kind === 'arrow') {
+ctx.fillStyle = '#34d399'; ctx.fillRect(pr.x, pr.y + 2, pr.w, 4);
+ctx.fillStyle = '#fef08a'; ctx.fillRect(pr.vx > 0 ? pr.x + pr.w - 5 : pr.x, pr.y, 5, 8);
+} else if (pr.kind === 'shockwave') {
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath(); ctx.moveTo(pr.x, pr.y + pr.h); ctx.lineTo(pr.x + pr.w / 2, pr.y); ctx.lineTo(pr.x + pr.w, pr.y + pr.h); ctx.fill();
+} else {
+ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(pr.x + 6, pr.y + 6, 7, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pr.x + 6, pr.y + 6, 3, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+}
+function drawWeather(biome) {
+for (const w of weatherParticles) {
+if (biome.weather === 'snow') ctx.fillStyle = 'rgba(255,255,255,0.85)';
+else if (biome.weather === 'embers') ctx.fillStyle = 'rgba(251,146,60,0.85)';
+else if (biome.weather === 'sand') ctx.fillStyle = 'rgba(253,224,71,0.45)';
+else if (biome.weather === 'fireflies') ctx.fillStyle = `rgba(192,132,252,${0.35 + 0.55 * Math.abs(Math.sin(worldTime * 3 + w.phase))})`;
+else ctx.fillStyle = 'rgba(134,239,172,0.65)';
+ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.fill();
+}
+}
+// =========================================================
+// 12. MENUS, AVATAR PICKER, UI MODALS & INTERACTIVITY
+// =========================================================
+function hideAllModals() {
+document.querySelectorAll('.overlay').forEach(m => m.classList.remove('active'));
+}
+function showModal(id) {
+hideAllModals();
+const el = document.getElementById(id);
+if (el) el.classList.add('active');
+refreshMenuStats();
+}
+function renderMenuAvatarPicker() {
+const strip = document.getElementById('menu-avatar-strip');
+strip.innerHTML = '';
+HEROES.forEach(h => {
+const unlocked = saveData.unlockedHeroes.includes(h.id);
+const selected = saveData.selectedHero === h.id;
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = `avatar-pill ${selected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+btn.innerHTML = `<canvas width="64" height="64"></canvas><div class="av-name">${h.name}</div><div class="av-sub">${selected ? '✓ Active' : unlocked ? h.role : `🔒 ${h.cost} 🪙`}</div>`;
+renderAvatarThumbnail(btn.querySelector('canvas'), h);
+btn.addEventListener('click', () => {
+sound.init();
+if (unlocked) {
+saveData.selectedHero = h.id;
+persistSave();
+sound.sfxCoin();
+refreshMenuStats();
+} else if (saveData.coins >= h.cost) {
+saveData.coins -= h.cost;
+saveData.unlockedHeroes.push(h.id);
+saveData.selectedHero = h.id;
+persistSave();
+sound.sfxPowerup();
+unlockAchievement('hero1');
+refreshMenuStats();
+} else {
+renderHeroGrid();
+showModal('modal-heroes');
+}
+});
+strip.appendChild(btn);
+});
+}
+function refreshMenuStats() {
+document.getElementById('menu-highscore').textContent = saveData.highScore.toLocaleString();
+document.getElementById('menu-coins').textContent = saveData.coins.toLocaleString();
+document.getElementById('menu-hero').textContent = getSelectedHero().name;
+document.getElementById('shop-coins').textContent = saveData.coins.toLocaleString();
+document.getElementById('btn-hud-mute').textContent = (saveData.settings.sfxOn || saveData.settings.bgmOn) ? '🔊' : '🔇';
+renderMenuAvatarPicker();
+}
+function renderLevelGrid() {
+const tabsEl = document.getElementById('kingdom-tabs');
+tabsEl.innerHTML = '';
+BIOMES.forEach((b, bIdx) => {
+const tab = document.createElement('button');
+tab.type = 'button';
+tab.className = `k-tab ${selectedLevelTab === bIdx ? 'active' : ''}`;
+tab.textContent = `${b.icon} ${b.name.replace(' Kingdom', '')} (${bIdx * 6 + 1}–${bIdx * 6 + 6})`;
+tab.addEventListener('click', () => {
+selectedLevelTab = bIdx;
+renderLevelGrid();
+});
+tabsEl.appendChild(tab);
+});
+const grid = document.getElementById('level-grid');
+grid.innerHTML = '';
+const biome = BIOMES[selectedLevelTab];
+const groupStages = STAGES.filter(s => s.biomeIdx === selectedLevelTab);
+groupStages.forEach(st => {
+const cleared = saveData.completedStages.includes(st.index);
+const starStr = '★'.repeat(st.stars) + '☆'.repeat(5 - st.stars);
+const card = document.createElement('div');
+card.className = `select-card ${currentStageIdx === st.index ? 'selected' : ''}`;
+card.innerHTML = `<div class="biome-swatch" style="background:${biome.swatch};height:38px;"><span>${biome.icon} STAGE ${st.number}</span><span style="font-size:11px;color:#fef08a;">${starStr}</span></div><h4>${st.worldLabel} ${st.title}</h4><p style="font-size:11.5px;">${biome.name} • Difficulty ×${st.difficulty.toFixed(1)} • Boss: ${biome.bossName}</p><div class="tag-row"><span class="mini-tag">~3–4 Min</span>${cleared ? '<span class="mini-tag cleared">✓ Cleared</span>' : ''}</div><button class="btn btn-sm btn-primary" data-stage="${st.index}">PLAY STAGE ${st.number}</button>`;
+card.querySelector('button').addEventListener('click', () => startRun('adventure', st.index));
+grid.appendChild(card);
+});
+}
+function renderHeroGrid() {
+const grid = document.getElementById('hero-grid');
+grid.innerHTML = '';
+HEROES.forEach(h => {
+const unlocked = saveData.unlockedHeroes.includes(h.id);
+const selected = saveData.selectedHero === h.id;
+const canAfford = saveData.coins >= h.cost;
+const card = document.createElement('div');
+card.className = `select-card ${selected ? 'selected' : ''}`;
+card.innerHTML = `<div class="hero-portrait-box"><canvas width="72" height="72"></canvas><div><h4>${h.name}</h4><div style="font-size:11px;color:var(--gold);font-weight:700;">${h.role}</div></div></div><div style="font-size:12px;font-weight:700;color:#bae6fd;">⚡ ${h.specialName}</div><p>${h.specialDesc}</p><div class="tag-row"><span class="mini-tag">HP ${h.maxHp}</span><span class="mini-tag">SPD ${Math.round(h.speedMul * 100)}%</span><span class="mini-tag">JMP ${Math.round(h.jumpMul * 100)}%</span></div><button class="btn btn-sm ${selected ? 'btn-emerald' : unlocked ? 'btn-secondary' : canAfford ? 'btn-primary' : 'btn-secondary'}" ${!unlocked && !canAfford ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>${selected ? '✓ EQUIPPED' : unlocked ? 'SELECT AVATAR' : `🪙 UNLOCK (${h.cost})`}</button>`;
+renderAvatarThumbnail(card.querySelector('canvas'), h);
+card.querySelector('button').addEventListener('click', () => {
+sound.init();
+if (unlocked) {
+saveData.selectedHero = h.id;
+persistSave();
+sound.sfxCoin();
+renderHeroGrid();
+refreshMenuStats();
+} else if (saveData.coins >= h.cost) {
+saveData.coins -= h.cost;
+saveData.unlockedHeroes.push(h.id);
+saveData.selectedHero = h.id;
+persistSave();
+sound.sfxPowerup();
+unlockAchievement('hero1');
+renderHeroGrid();
+refreshMenuStats();
+}
+});
+grid.appendChild(card);
+});
+}
+function renderAchievements() {
+const list = document.getElementById('ach-list');
+list.innerHTML = '';
+document.getElementById('ach-summary').textContent = `${saveData.achievements.length} / ${ACHIEVEMENTS.length} Unlocked`;
+ACHIEVEMENTS.forEach(a => {
+const unlocked = saveData.achievements.includes(a.id);
+const item = document.createElement('div');
+item.className = `ach-item ${unlocked ? 'unlocked' : ''}`;
+item.innerHTML = `<div class="ach-icon">${unlocked ? a.icon : '🔒'}</div><div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div>`;
+list.appendChild(item);
+});
+}
+let settingsReturnTo = 'modal-menu';
+function syncSettingsUI() {
+document.getElementById('set-autorun-toggle').textContent = saveData.settings.autoRun ? 'ON' : 'OFF';
+document.getElementById('set-sfx-vol').value = Math.round(saveData.settings.sfxVol * 100);
+document.getElementById('set-sfx-toggle').textContent = saveData.settings.sfxOn ? 'ON' : 'OFF';
+document.getElementById('set-bgm-vol').value = Math.round(saveData.settings.bgmVol * 100);
+document.getElementById('set-bgm-toggle').textContent = saveData.settings.bgmOn ? 'ON' : 'OFF';
+document.getElementById('set-touch').value = saveData.settings.touchMode;
+document.getElementById('set-shake-toggle').textContent = saveData.settings.screenShake ? 'ON' : 'OFF';
+}
+function togglePause(pause) {
+if (pause && gameState === 'PLAYING') {
+gameState = 'PAUSED';
+clearInputs();
+updateTouchVisibility();
+document.getElementById('pause-biome-label').textContent = gameMode === 'survival'
+? `Survival Mode — Wave ${survivalWave}`
+: `Stage ${currentStageIdx + 1}/30 — ${STAGES[currentStageIdx].title} (${BIOMES[currentBiomeIdx].name})`;
+showModal('modal-pause');
+} else if (!pause && gameState === 'PAUSED') {
+hideAllModals();
+gameState = 'PLAYING';
+updateTouchVisibility();
+}
+}
+document.getElementById('btn-play').addEventListener('click', () => startRun('adventure', 0));
+document.getElementById('btn-survival').addEventListener('click', () => startRun('survival', 0));
+document.getElementById('btn-levels').addEventListener('click', () => { renderLevelGrid(); showModal('modal-levels'); });
+document.getElementById('btn-levels-back').addEventListener('click', () => showModal('modal-menu'));
+document.getElementById('btn-heroes').addEventListener('click', () => { renderHeroGrid(); showModal('modal-heroes'); });
+document.getElementById('btn-heroes-back').addEventListener('click', () => showModal('modal-menu'));
+document.getElementById('btn-achievements').addEventListener('click', () => { renderAchievements(); showModal('modal-achievements'); });
+document.getElementById('btn-ach-back').addEventListener('click', () => showModal('modal-menu'));
+document.getElementById('btn-settings').addEventListener('click', () => {
+settingsReturnTo = 'modal-menu';
+syncSettingsUI();
+showModal('modal-settings');
+});
+document.getElementById('btn-settings-back').addEventListener('click', () => showModal(settingsReturnTo));
+document.getElementById('btn-hud-pause').addEventListener('click', () => togglePause(true));
+document.getElementById('btn-hud-mute').addEventListener('click', () => {
+sound.init();
+const anyOn = saveData.settings.sfxOn || saveData.settings.bgmOn;
+saveData.settings.sfxOn = !anyOn;
+saveData.settings.bgmOn = !anyOn;
+if (saveData.settings.bgmOn && gameState === 'PLAYING') sound.startMusic(currentBiomeIdx, !!boss);
+else sound.stopMusic();
+persistSave();
+refreshMenuStats();
+});
+document.getElementById('btn-resume').addEventListener('click', () => togglePause(false));
+document.getElementById('btn-pause-restart').addEventListener('click', () => startRun(gameMode, gameMode === 'adventure' ? currentStageIdx : currentBiomeIdx));
+document.getElementById('btn-pause-settings').addEventListener('click', () => {
+settingsReturnTo = 'modal-pause';
+syncSettingsUI();
+showModal('modal-settings');
+});
+document.getElementById('btn-pause-menu').addEventListener('click', () => {
+sound.stopMusic();
+gameState = 'MENU';
+document.getElementById('hud').classList.remove('visible');
+document.getElementById('boss-hud').classList.remove('visible');
+updateTouchVisibility();
+showModal('modal-menu');
+});
+document.getElementById('btn-next-stage').addEventListener('click', () => {
+startRun('adventure', Math.min(STAGES.length - 1, currentStageIdx + 1));
+});
+document.getElementById('btn-restart').addEventListener('click', () => startRun(gameMode, gameMode === 'adventure' ? currentStageIdx : currentBiomeIdx));
+document.getElementById('btn-end-menu').addEventListener('click', () => {
+gameState = 'MENU';
+showModal('modal-menu');
+});
+document.getElementById('set-autorun-toggle').addEventListener('click', () => {
+saveData.settings.autoRun = !saveData.settings.autoRun;
+persistSave();
+syncSettingsUI();
+updateTouchVisibility();
+});
+document.getElementById('set-sfx-vol').addEventListener('input', (e) => {
+saveData.settings.sfxVol = Number(e.target.value) / 100;
+persistSave();
+});
+document.getElementById('set-sfx-toggle').addEventListener('click', () => {
+saveData.settings.sfxOn = !saveData.settings.sfxOn;
+persistSave();
+syncSettingsUI();
+refreshMenuStats();
+});
+document.getElementById('set-bgm-vol').addEventListener('input', (e) => {
+saveData.settings.bgmVol = Number(e.target.value) / 100;
+persistSave();
+});
+document.getElementById('set-bgm-toggle').addEventListener('click', () => {
+saveData.settings.bgmOn = !saveData.settings.bgmOn;
+if (saveData.settings.bgmOn && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+sound.startMusic(currentBiomeIdx, !!boss);
+} else {
+sound.stopMusic();
+}
+persistSave();
+syncSettingsUI();
+refreshMenuStats();
+});
+document.getElementById('set-touch').addEventListener('change', (e) => {
+saveData.settings.touchMode = e.target.value;
+persistSave();
+updateTouchVisibility();
+});
+document.getElementById('set-shake-toggle').addEventListener('click', () => {
+saveData.settings.screenShake = !saveData.settings.screenShake;
+persistSave();
+syncSettingsUI();
+});
+let resetArmed = false;
+document.getElementById('btn-reset-save').addEventListener('click', (e) => {
+if (!resetArmed) {
+resetArmed = true;
+e.target.textContent = 'Confirm?';
+setTimeout(() => { resetArmed = false; e.target.textContent = 'Reset'; }, 3000);
+return;
+}
+resetArmed = false;
+e.target.textContent = 'Reset';
+saveData = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+persistSave();
+syncSettingsUI();
+refreshMenuStats();
+showBanner('PROGRESS RESET', 'All scores, coins & unlocks cleared.');
+});
+// =========================================================
+// 13. MAIN LOOP & INIT
+// =========================================================
+function loop(ts) {
+if (!lastTime) lastTime = ts;
+const dt = Math.min(0.05, (ts - lastTime) / 1000);
+lastTime = ts;
+updateGame(dt);
+render();
+animFrameId = requestAnimationFrame(loop);
+}
+window.addEventListener('resize', () => {
+resizeCanvas();
+render();
+});
+window.onload = () => {
+resizeCanvas();
+refreshMenuStats();
+syncSettingsUI();
+initWeather(BIOMES[0]);
+if (animFrameId) cancelAnimationFrame(animFrameId);
+lastTime = 0;
+animFrameId = requestAnimationFrame(loop);
+};
+})();
+</script>
+</body>
+</html></textarea>
+    </div>
+
+    <div id="preview-wrap">
+      <iframe id="preview" title="Kingdom Survivor Live Preview"></iframe>
+      <button id="floating-toggle" onclick="toggleEditor()">&lt;/&gt; Show Live Code</button>
+    </div>
+  </div>
+
+  <script>
+    const codeInput = document.getElementById('code');
+    const previewFrame = document.getElementById('preview');
+    const editorPanel = document.getElementById('editor-panel');
+    const floatingToggle = document.getElementById('floating-toggle');
+    let timer;
+
+    function updateGame() {
+      previewFrame.srcdoc = codeInput.value;
+    }
+
+    function toggleEditor() {
+      const isHidden = editorPanel.classList.toggle('hidden');
+      floatingToggle.classList.toggle('visible', isHidden);
+    }
+
+    codeInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(updateGame, 450);
+    });
+
+    updateGame();
+  </script>
+</body>
+</html>
